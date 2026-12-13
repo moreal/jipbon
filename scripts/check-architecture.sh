@@ -134,6 +134,35 @@ check_app_imports() {
 check_imports_outside_app SwiftUI
 check_app_imports
 
+# Scope rules. The app is a scanner. It never imports a file, never sells
+# anything, and never talks to a network.
+check_forbidden_text() {
+  local pattern="$1"
+  local message="$2"
+  shift 2
+  local hit file rest line
+
+  while IFS= read -r hit; do
+    [[ -n "$hit" ]] || continue
+    file="${hit%%:*}"
+    rest="${hit#*:}"
+    line="${rest%%:*}"
+    report "$file" "$line" "$message"
+  done < <(grep -rnE --include='*.swift' --include='*.plist' --include='*.yml' --include='*.entitlements' \
+    --exclude-dir=.build --exclude-dir=.swiftpm "$pattern" "$@" 2>/dev/null || true)
+}
+
+scope_roots=("$app_root" "$sources_root" "$root/project.yml")
+
+check_forbidden_text 'fileImporter|onOpenURL|UIDocumentPickerViewController|UIDocumentBrowserViewController|application\(_:open:' \
+  "the app must not import files or open URLs" "${scope_roots[@]}"
+check_forbidden_text 'CFBundleDocumentTypes|UTImportedTypeDeclarations|CFBundleURLTypes|LSSupportsOpeningDocumentsInPlace' \
+  "the app must not declare document types or URL schemes" "${scope_roots[@]}"
+check_forbidden_text 'Decodable|Codable|JSONDecoder|JSONSerialization' \
+  "the export writers must not read house.json or any other export" "$sources_root/HouseExportFormats"
+check_forbidden_text 'import[[:space:]]+(StoreKit|Network|CloudKit|AuthenticationServices|WebKit)|URLSession|NWConnection|URLRequest|SKPaymentQueue' \
+  "the app must not contain payment, account, or network code" "${scope_roots[@]}"
+
 if ((status != 0)); then
   exit 1
 fi

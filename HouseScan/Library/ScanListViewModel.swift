@@ -15,7 +15,7 @@ final class ScanListViewModel {
 
     enum Destination: Hashable {
         case capture
-        case result(name: String, roomCount: Int)
+        case result(scanID: UUID)
     }
 
     struct Row: Identifiable, Equatable {
@@ -65,7 +65,7 @@ final class ScanListViewModel {
     }
 
     func open(_ row: Row) {
-        destination = .result(name: row.name, roomCount: row.roomCount)
+        destination = .result(scanID: row.id)
     }
 
     func delete(atOffsets offsets: IndexSet) async {

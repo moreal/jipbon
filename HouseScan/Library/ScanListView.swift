@@ -3,13 +3,16 @@ import SwiftUI
 struct ScanListView: View {
     @State private var model: ScanListViewModel
     private let makeCaptureViewModel: @MainActor () -> CaptureViewModel
+    private let makeResultViewModel: @MainActor (UUID) -> ResultViewModel
 
     init(
         model: ScanListViewModel,
-        makeCaptureViewModel: @escaping @MainActor () -> CaptureViewModel
+        makeCaptureViewModel: @escaping @MainActor () -> CaptureViewModel,
+        makeResultViewModel: @escaping @MainActor (UUID) -> ResultViewModel
     ) {
         _model = State(initialValue: model)
         self.makeCaptureViewModel = makeCaptureViewModel
+        self.makeResultViewModel = makeResultViewModel
     }
 
     var body: some View {
@@ -35,9 +38,12 @@ struct ScanListView: View {
                 .navigationDestination(item: $model.destination) { destination in
                     switch destination {
                     case .capture:
-                        CaptureScreen(model: makeCaptureViewModel())
-                    case .result(let name, let roomCount):
-                        ResultPlaceholderView(scanName: name, roomCount: roomCount)
+                        CaptureScreen(
+                            model: makeCaptureViewModel(),
+                            makeResultViewModel: makeResultViewModel
+                        )
+                    case .result(let scanID):
+                        ResultView(model: makeResultViewModel(scanID))
                     }
                 }
         }
@@ -111,7 +117,7 @@ struct ScanListView: View {
                         .foregroundStyle(.orange)
                 }
             }
-            Text("\(row.createdAt.formatted(date: .numeric, time: .omitted)) · 방 \(row.roomCount)개")
+            Text("\(row.createdAt.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "ko_KR")))) · 방 \(row.roomCount)개")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

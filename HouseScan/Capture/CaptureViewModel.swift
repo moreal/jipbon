@@ -28,6 +28,9 @@ final class CaptureViewModel {
     /// The camera preview of the scanner. It is only asked for while the session captures.
     var cameraView: UIView { makeCamera() }
 
+    /// The record the session saves as soon as its first room is done.
+    var scanID: UUID { session.scanID }
+
     var isBusy: Bool {
         state == .processingRoom || state == .merging
     }

@@ -6,9 +6,14 @@ struct CaptureScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var model: CaptureViewModel
     @State private var showsResult = false
+    private let makeResultViewModel: @MainActor (UUID) -> ResultViewModel
 
-    init(model: CaptureViewModel) {
+    init(
+        model: CaptureViewModel,
+        makeResultViewModel: @escaping @MainActor (UUID) -> ResultViewModel
+    ) {
         _model = State(initialValue: model)
+        self.makeResultViewModel = makeResultViewModel
     }
 
     var body: some View {
@@ -26,7 +31,7 @@ struct CaptureScreen: View {
             showsResult = true
         }
         .navigationDestination(isPresented: $showsResult) {
-            ResultPlaceholderView(scanName: model.scanName, roomCount: model.roomCount)
+            ResultView(model: makeResultViewModel(model.scanID))
         }
     }
 

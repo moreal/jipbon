@@ -8,29 +8,47 @@
 
 /* Begin PBXBuildFile section */
 		12E5ABFF27F661B00100D099 /* HouseScanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3157AD0090C8D879165322DC /* HouseScanApp.swift */; };
+		18417E49CD0B16AA924BCF16 /* ModelPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E56DCEE3E62A824E735CBB /* ModelPreview.swift */; };
 		26654F80FC5346477A07A60D /* RoomCaptureContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8576F648D69E2C629B505E77 /* RoomCaptureContainer.swift */; };
 		2815FDDBB7994CADC6C8C3AF /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F40F26378850FC25CCBD0D /* AppDependencies.swift */; };
 		3D1CA814A08C57C06641E286 /* CaptureViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D266AD39FB557DC4EEF81F3 /* CaptureViewModel.swift */; };
+		4056D944F3B32A3F9BE627A8 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34C14C6DE3D746DB2DDE6B60 /* ResultView.swift */; };
 		40E3C80DAB5343CB11BE03E0 /* HouseDomain in Frameworks */ = {isa = PBXBuildFile; productRef = ABF2480392C0EA882303F5AE /* HouseDomain */; };
 		4140475A1E96853C196438F5 /* CaptureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CEB287C8ED4D613806AE702 /* CaptureScreen.swift */; };
 		62466972D2FC95C6B19EB8FF /* ScanListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE326D4D1631F5A40853345 /* ScanListViewModel.swift */; };
-		6B55754F5D6D858D8DC46994 /* ResultPlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DCCC615E83197EFBEDA6C8 /* ResultPlaceholderView.swift */; };
+		7F61B0824FB249862B0A0AC9 /* DebugSampleScans.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C676BD28B4D466C5A3276F /* DebugSampleScans.swift */; };
+		9A56D86F2D2A386DA1447263 /* ResultViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B944BAA9EEFD2C949A8575 /* ResultViewModel.swift */; };
 		A08E1583C6EBA84CB5619CD2 /* HouseApplication in Frameworks */ = {isa = PBXBuildFile; productRef = 0E77B9E7745A29D4AEF90663 /* HouseApplication */; };
+		A414C0DA381364D5A9870800 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D73FC4D3AF6DC8589E7EF73E /* Assets.xcassets */; };
 		A969D31EEBBF368418BAED56 /* ScanListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C711DBF0E9EF21A5761502B0 /* ScanListView.swift */; };
+		AD33C67D130568767C3BC3D7 /* FloorPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF17B94996E3C4E791F54B1 /* FloorPlanView.swift */; };
+		BCB72F229BB318F5212614C6 /* DebugSceneDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D6EA3867E1A3EA19C7DA412 /* DebugSceneDecoder.swift */; };
+		C169BFDF65B2753C10ECDC81 /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D179124C7BECC279E41FF2 /* ShareSheet.swift */; };
+		E1C7B7E766BFD104B005B514 /* DoorOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AA77E70F3FE08B711FDD67 /* DoorOption.swift */; };
+		E7DA436D2CC3BE098690391A /* DoorEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567774E72B757B8A7E3A84F6 /* DoorEditor.swift */; };
 		FD770A7B602D5F04186E5DE9 /* HouseInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 0297420A7E010B1CBBD62A45 /* HouseInfrastructure */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0C4096780A5627C9A53A29B2 /* HouseScan.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HouseScan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		19D179124C7BECC279E41FF2 /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 		1D266AD39FB557DC4EEF81F3 /* CaptureViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureViewModel.swift; sourceTree = "<group>"; };
 		3157AD0090C8D879165322DC /* HouseScanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseScanApp.swift; sourceTree = "<group>"; };
+		34C14C6DE3D746DB2DDE6B60 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		567774E72B757B8A7E3A84F6 /* DoorEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoorEditor.swift; sourceTree = "<group>"; };
+		58C676BD28B4D466C5A3276F /* DebugSampleScans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSampleScans.swift; sourceTree = "<group>"; };
+		5D6EA3867E1A3EA19C7DA412 /* DebugSceneDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSceneDecoder.swift; sourceTree = "<group>"; };
+		67E56DCEE3E62A824E735CBB /* ModelPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreview.swift; sourceTree = "<group>"; };
 		7CEB287C8ED4D613806AE702 /* CaptureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureScreen.swift; sourceTree = "<group>"; };
 		81F40F26378850FC25CCBD0D /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
 		8576F648D69E2C629B505E77 /* RoomCaptureContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomCaptureContainer.swift; sourceTree = "<group>"; };
-		A4DCCC615E83197EFBEDA6C8 /* ResultPlaceholderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultPlaceholderView.swift; sourceTree = "<group>"; };
+		9BF17B94996E3C4E791F54B1 /* FloorPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloorPlanView.swift; sourceTree = "<group>"; };
+		B8AA77E70F3FE08B711FDD67 /* DoorOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoorOption.swift; sourceTree = "<group>"; };
 		C711DBF0E9EF21A5761502B0 /* ScanListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanListView.swift; sourceTree = "<group>"; };
+		D73FC4D3AF6DC8589E7EF73E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EFE326D4D1631F5A40853345 /* ScanListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanListViewModel.swift; sourceTree = "<group>"; };
 		F13A0D02B653D9191E94A372 /* HouseKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HouseKit; path = Packages/HouseKit; sourceTree = SOURCE_ROOT; };
+		F6B944BAA9EEFD2C949A8575 /* ResultViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,7 +68,13 @@
 		0300B25626F00F4F99A0CE50 /* Result */ = {
 			isa = PBXGroup;
 			children = (
-				A4DCCC615E83197EFBEDA6C8 /* ResultPlaceholderView.swift */,
+				567774E72B757B8A7E3A84F6 /* DoorEditor.swift */,
+				B8AA77E70F3FE08B711FDD67 /* DoorOption.swift */,
+				9BF17B94996E3C4E791F54B1 /* FloorPlanView.swift */,
+				67E56DCEE3E62A824E735CBB /* ModelPreview.swift */,
+				34C14C6DE3D746DB2DDE6B60 /* ResultView.swift */,
+				F6B944BAA9EEFD2C949A8575 /* ResultViewModel.swift */,
+				19D179124C7BECC279E41FF2 /* ShareSheet.swift */,
 			);
 			path = Result;
 			sourceTree = "<group>";
@@ -82,6 +106,15 @@
 			path = Library;
 			sourceTree = "<group>";
 		};
+		7FCEE4CC7F8DB7CC8150FBC5 /* DebugSupport */ = {
+			isa = PBXGroup;
+			children = (
+				58C676BD28B4D466C5A3276F /* DebugSampleScans.swift */,
+				5D6EA3867E1A3EA19C7DA412 /* DebugSceneDecoder.swift */,
+			);
+			path = DebugSupport;
+			sourceTree = "<group>";
+		};
 		8885F681E8E6766935603C4F /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -95,8 +128,10 @@
 			children = (
 				AAF617B0823DF772E5FECBCF /* App */,
 				43B754D0A52E8E1DF15511E1 /* Capture */,
+				7FCEE4CC7F8DB7CC8150FBC5 /* DebugSupport */,
 				6F3588E601BEBCE48B47A3C7 /* Library */,
 				0300B25626F00F4F99A0CE50 /* Result */,
+				D73FC4D3AF6DC8589E7EF73E /* Assets.xcassets */,
 			);
 			path = HouseScan;
 			sourceTree = "<group>";
@@ -127,6 +162,7 @@
 			buildConfigurationList = BC75D335CF0AD12595EFD903 /* Build configuration list for PBXNativeTarget "HouseScan" */;
 			buildPhases = (
 				535AA09D0DE15B25D4976AD1 /* Sources */,
+				E009F9206BA5E923B8F3E03B /* Resources */,
 				52EF4397177795C26C0B600D /* Frameworks */,
 			);
 			buildRules = (
@@ -176,6 +212,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		E009F9206BA5E923B8F3E03B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A414C0DA381364D5A9870800 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		535AA09D0DE15B25D4976AD1 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -184,11 +231,19 @@
 				2815FDDBB7994CADC6C8C3AF /* AppDependencies.swift in Sources */,
 				4140475A1E96853C196438F5 /* CaptureScreen.swift in Sources */,
 				3D1CA814A08C57C06641E286 /* CaptureViewModel.swift in Sources */,
+				7F61B0824FB249862B0A0AC9 /* DebugSampleScans.swift in Sources */,
+				BCB72F229BB318F5212614C6 /* DebugSceneDecoder.swift in Sources */,
+				E7DA436D2CC3BE098690391A /* DoorEditor.swift in Sources */,
+				E1C7B7E766BFD104B005B514 /* DoorOption.swift in Sources */,
+				AD33C67D130568767C3BC3D7 /* FloorPlanView.swift in Sources */,
 				12E5ABFF27F661B00100D099 /* HouseScanApp.swift in Sources */,
-				6B55754F5D6D858D8DC46994 /* ResultPlaceholderView.swift in Sources */,
+				18417E49CD0B16AA924BCF16 /* ModelPreview.swift in Sources */,
+				4056D944F3B32A3F9BE627A8 /* ResultView.swift in Sources */,
+				9A56D86F2D2A386DA1447263 /* ResultViewModel.swift in Sources */,
 				26654F80FC5346477A07A60D /* RoomCaptureContainer.swift in Sources */,
 				A969D31EEBBF368418BAED56 /* ScanListView.swift in Sources */,
 				62466972D2FC95C6B19EB8FF /* ScanListViewModel.swift in Sources */,
+				C169BFDF65B2753C10ECDC81 /* ShareSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
