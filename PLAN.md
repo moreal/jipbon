@@ -61,6 +61,7 @@
 - **Clean Architecture**로 만든다.
 - iPhone을 **스캐너처럼** 쓰는 것이 목표다. 데스크탑에서 앱으로 가져오는 일은 없다.
 - 요구사항에 맞는 **QA 테스트 케이스를 미리** 만들고, 그것이 충족되면 작업이 완료된 것으로 본다.
+- Apple 풍의 단순한 **한 페이지 랜딩 페이지**를 만든다. 다른 서비스가 파일을 바로 받아가는 방법, 다운로드 방법, 사용 방법을 담는다. GitHub 링크와 아이콘이 있어야 한다.
 - 스캔하고 설정한 집을 **다른 곳으로 넘길 수 있어야** 한다. 데스크탑으로 쉽게 옮길 수 있어야 한다.
 - 다른 프로그램도 쓸 수 있도록 **교환 프로토콜을 문서로 작성**한다. 이 프로토콜은 웹에서 실제로 꾸미는 환경과 별개다.
 - 또는 **보통의 3D 파일과 도면 파일**로 내보내서 AI에게 넘길 수 있어야 한다.
@@ -316,6 +317,12 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 | `scripts/check-architecture.sh` | 계층별 금지 import와 가져오기 코드 유무 검사 |
 | `scripts/check-interchange.sh` | 예시와 테스트 출력을 JSON Schema와 참조 리더로 검사 |
 | `docs/QA_RESULTS.md` | 8절 QA 케이스의 실행 기록 |
+| **랜딩 페이지** | |
+| `site/index.html`, `site/style.css` | 한 페이지 랜딩 페이지. 빌드 단계와 외부 의존이 없는 정적 파일 |
+| `site/icon.svg`, `site/icon-180.png` | 페이지 아이콘과 파비콘 |
+| `site/examples/read-house.mjs` | 페이지에 실린 `house.json` 읽기 예제의 원본 |
+| `tools/make-icon.swift` | 아이콘 PNG를 그리는 스크립트. 앱 아이콘 1024px도 같은 스크립트로 만든다 |
+| `scripts/check-site.sh` | 랜딩 페이지의 링크, 외부 요청, 예제 실행 검사 |
 
 ### 5.4 교환 프로토콜
 
@@ -417,7 +424,7 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 
 ## 6. 구현 작업
 
-작업은 순서대로 진행한다. 각 작업의 완료 기준은 8절의 QA 케이스다. 작업에 적힌 QA 케이스가 모두 통과해야 그 작업이 끝난다. 각 작업이 끝나면 `docs/QA_RESULTS.md`에 결과를 적고 변경을 별도 커밋으로 남긴다.
+작업은 순서대로 진행한다. Task 9는 앱 작업과 독립이다. 각 작업의 완료 기준은 8절의 QA 케이스다. 작업에 적힌 QA 케이스가 모두 통과해야 그 작업이 끝난다. 각 작업이 끝나면 `docs/QA_RESULTS.md`에 결과를 적고 변경을 별도 커밋으로 남긴다.
 
 테스트는 구현보다 먼저 쓴다. 자동 QA 케이스는 테스트 이름과 일대일로 대응한다.
 
@@ -547,6 +554,27 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 
 **완료 기준:** QA-SCOPE-01, QA-FREE-01, QA-FAIL-01, QA-E2E-01 통과. 8절의 모든 케이스가 같은 빌드에서 통과.
 
+### Task 9: 랜딩 페이지
+
+**Files:** `site/index.html`, `site/style.css`, `site/icon.svg`, `site/icon-180.png`, `site/examples/read-house.mjs`, `tools/make-icon.swift`, `scripts/check-site.sh` 생성. 앱 타깃의 `AppIcon` 추가.
+
+페이지는 정적 파일 하나다. 프레임워크, 빌드 단계, 외부 글꼴, CDN, 분석 스크립트를 쓰지 않는다. 글꼴은 시스템 글꼴을 쓴다. 넓은 여백, 큰 제목, 절제한 색, 밝은 모드와 어두운 모드를 갖춘다. 언어는 한국어이고 명세 링크는 영어 문서로 간다.
+
+구성은 위에서 아래로 다섯 부분이다.
+
+1. **첫 화면.** 아이콘, 이름, 한 줄 설명, GitHub 버튼.
+2. **사용 방법.** 스캔, 확인, 내보내기의 세 단계.
+3. **다운로드.** 앱을 받는 방법. App Store에 출시하기 전에는 출시 예정이라는 문구와 GitHub에서 소스를 받아 빌드하는 방법만 싣는다. 존재하지 않는 App Store 링크를 만들지 않는다.
+4. **다른 서비스에서 받기.** 서비스 개발자를 위한 안내다. 사용자가 공유 시트로 보낸 ZIP 또는 `house.json`을 받는 두 경로를 설명한다. 웹 서비스는 파일 업로드로 받는다. iOS 앱은 공유 확장이나 문서 형식 선언으로 공유 시트에 나타난다. 이어서 `house.json`을 읽는 짧은 예제 코드, 명세, JSON Schema, 예시 파일의 링크를 싣는다.
+5. **바닥글.** GitHub 링크와 라이선스.
+
+- [ ] `scripts/check-site.sh`를 먼저 쓴다.
+- [ ] `tools/make-icon.swift`로 아이콘을 만든다. 평면도를 단순화한 도형 하나를 쓴다.
+- [ ] 페이지를 구현한다. 예제 코드는 `site/examples/read-house.mjs`의 내용과 같아야 한다.
+- [ ] 같은 아이콘으로 앱 타깃의 `AppIcon`을 채운다.
+
+**완료 기준:** QA-SITE-01부터 QA-SITE-05까지 통과.
+
 ## 7. 검증 실행 방식
 
 실행 환경은 macOS의 Xcode와 LiDAR 지원 실기기다. Domain, Application, Interface adapters의 테스트는 Mac에서 시뮬레이터 없이 실행한다. Infrastructure의 저장 테스트는 시뮬레이터에서 실행한다. 실제 스캔 검증은 실기기에서 수행한다. [S10]
@@ -617,6 +645,7 @@ xcodebuild -project HouseScan.xcodeproj -scheme HouseScan -destination 'id=<SIMU
 | R13 | 스캐너 전용이다. 밖에서 앱으로 가져오지 않는다 | 1.1 |
 | R14 | Clean Architecture의 의존 규칙을 지킨다 | 5.0 |
 | R15 | 실패를 성공으로 표시하지 않고 기존 데이터를 지킨다 | Review Focus |
+| R16 | 사용 방법, 다운로드 방법, 다른 서비스의 연동 방법을 담은 한 페이지 랜딩 페이지가 있다. GitHub 링크와 아이콘이 있다 | 1.1 |
 
 ### 8.3 케이스
 
@@ -729,6 +758,16 @@ xcodebuild -project HouseScan.xcodeproj -scheme HouseScan -destination 'id=<SIMU
 | QA-FAIL-01 | 실기기 | 스캔 도중 `취소`를 누른다. 다른 스캔 도중 앱을 강제 종료한다 | 취소한 스캔은 목록에 없다. 강제 종료한 스캔은 완료된 방만 부분 결과로 표시된다. 어느 쪽도 완료로 표시되지 않는다 |
 | QA-E2E-01 | 실기기와 Mac | 새 스캔, 방 세 곳, 문 보정 하나, 저장, 앱 재실행, 전체 묶음 공유, Mac에서 열기를 한 번에 한다 | 중간에 막히는 단계가 없다. Mac에서 연 평면도에 보정한 문의 원호가 있다 |
 
+**랜딩 페이지 (R16)**
+
+| ID | 종류 | 절차 | 기대 결과 |
+| --- | --- | --- | --- |
+| QA-SITE-01 | 자동 | `scripts/check-site.sh` | `site/index.html`이 하나뿐인 페이지다. `id`가 `use`, `download`, `integrate`인 구역이 있다. `https://github.com/moreal/jipbon` 링크가 있다. 파비콘 선언이 있고 아이콘 파일이 존재한다. 로컬 링크가 모두 실제 파일을 가리킨다 |
+| QA-SITE-02 | 자동 | `scripts/check-site.sh`의 외부 요청 검사 | 스크립트, 스타일, 글꼴, 이미지를 외부 주소에서 불러오지 않는다. `apps.apple.com` 링크가 없다 |
+| QA-SITE-03 | 자동 | `scripts/check-site.sh`가 `site/examples/read-house.mjs`를 `docs/interchange/examples/one-room.house.json`으로 실행한다 | 예제가 벽 4개, 문 2개를 출력한다. 페이지의 코드 블록이 예제 파일의 내용과 같다 |
+| QA-SITE-04 | 브라우저 | 페이지를 너비 1280px와 375px에서 연다. 밝은 모드와 어두운 모드를 각각 본다 | 가로 스크롤이 없다. 다섯 부분이 순서대로 보인다. 아이콘이 보인다. 두 모드 모두 글자를 읽을 수 있다. 콘솔 오류가 없다 |
+| QA-SITE-05 | 브라우저 | Lighthouse 접근성 검사를 실행한다 | 접근성 점수가 90점 이상이다 |
+
 ## 9. 남아 있는 제품 결정
 
 개발 계획의 기본값은 아래와 같다. 출시 전에 실제 사용 결과에 따라 조정한다.
@@ -747,6 +786,9 @@ xcodebuild -project HouseScan.xcodeproj -scheme HouseScan -destination 'id=<SIMU
 | 3D 형식 | USDZ와 OBJ. glTF는 웹 꾸미기 환경이 필요로 하면 추가 |
 | 명세 라이선스 | 미확정. 다른 프로그램이 구현하기 쉬운 허용적 라이선스를 권장 |
 | 공개 배포 | 방식과 일정 미확정. 계획 작성과 앱 배포는 별도 단계 |
+| 랜딩 페이지 이름 | 저장소 이름을 따라 `Jipbon 집본`을 임시로 쓴다. 출시 이름이 정해지면 바꾼다 |
+| 랜딩 페이지 배포 | 미확정. 정적 파일이라 GitHub Pages에 그대로 올릴 수 있다 |
+| 서비스로 직접 전송 | 첫 버전은 iOS 공유 시트만 쓴다. 앱이 서비스의 주소로 직접 올리는 기능은 만들지 않는다 |
 
 ## 10. 근거와 참고 문서
 
