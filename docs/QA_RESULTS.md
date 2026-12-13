@@ -40,6 +40,7 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-EXP-04 | 통과 | 2026-12-13 | 같음 | 같음 | `testUnknownSwingDrawsNoArc` 통과. `swing`이 없는 문에는 SVG의 `door-swing`, `door-leaf`가 없고 DXF의 ARC도 없다. 보정이 있는 문 하나만 원호를 그리는 것은 `testKnownSwingDrawsOneArc`가 확인한다 |
 | QA-EXP-05 | 통과 | 2026-12-13 | 같음 | 같음 | `testBundleFailsWholeWhenOneFormatFails` 통과. PNG 렌더링을 실패시키면 `ExportFormatError`가 PNG를 이름으로 담아 던져지고, 루트 아래에 임시 디렉터리나 ZIP이 남지 않는다 |
 | QA-EXP-06 | 통과 | 2026-12-13 | 같음 | 같음 | `testReadmeCountsMatchHouse` 통과. README의 레벨 1, 벽 4, 문 2, 창문 1, 통로 0, 공간 1, 객체 1이 `House`와 같고, 가장 긴 벽의 길이와 문별 swing 유무도 같다 |
+| QA-IX-08 | 통과 | 2026-12-13 | 참조 리더 커밋 | macOS 27.2, Python 3 | `scripts/check-interchange.sh`가 `tools/house2svg.py`의 출력과 앱의 `.plan.svg`를 0.001m 안에서 비교해 통과. 좌표 하나를 0.1m 바꾸면 종료 코드 1. 리더가 처음에는 창문 구간의 벽을 남겼고, 원인인 명세 5절 4번 문장을 고침 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
 

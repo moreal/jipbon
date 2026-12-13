@@ -204,8 +204,10 @@ A reader with this document alone can draw a floor plan. For each level:
    wall's `start`.
 3. For each opening whose `wallId` is `null`: draw a marker over `start` to `end` and cut no
    wall. No wall is known to contain it.
-4. Draw doors, windows and passages differently. A window keeps the wall line and adds the window
-   symbol in the span; a passage is an empty gap; a door is a gap with a door symbol.
+4. Step 2 applies to every kind of opening, windows included. The kinds differ only in the symbol
+   that you draw inside the gap. A window gets a window symbol across the gap. A door gets a door
+   symbol. A passage has no physical element, so leave the gap empty or draw a light marker that
+   cannot be mistaken for a wall.
 5. A door with `swing` `null` gets a neutral symbol that shows where the door is, without a leaf
    direction. A door with `swing` gets a leaf and an arc, drawn as in section 6.
 6. Fill each `floors` polygon.
