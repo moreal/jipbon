@@ -27,6 +27,10 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-DOOR-02 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOverrideSurvivesViewportRotation` 통과. 일곱 개 회전 각도에서 스크린 좌표의 문짝이 시작→끝 방향에 대해 같은 쪽에 있고, 모델은 회전과 무관하게 같다 |
 | QA-DOOR-03 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOverrideLeavesRawCaptureUntouched` 통과. 보정 전후로 모든 방과 구조의 `RawCapture`가 같다 |
 | QA-IX-07 | 통과 | 2026-12-13 | Task 3 커밋 `516281d` | 별도 에이전트(Opus), `SPEC.md`와 `two-rooms.house.json`만 열람 | 좌표 규칙, 벽 7개, 문 1개, 경첩 (4.2, 1.05), 열림 방향 (-1, 0)을 추측 없이 답함. 지적된 모호한 두 문장은 명세에서 고침 |
+| QA-STORE-01 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testRoundTripPreservesGeometryAndOverrides` 통과 |
+| QA-STORE-02 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testFailedWritePreservesPreviousRecord` 통과 |
+| QA-STORE-03 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testCorruptRecordDoesNotHideOtherScans` 통과 |
+| QA-STORE-04 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testEachFinishedRoomIsCheckpointed` 통과 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
 

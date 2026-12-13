@@ -38,5 +38,9 @@ let package = Package(
             name: "HouseExportFormatsTests",
             dependencies: ["HouseExportFormats", "HouseDomain", "HouseTestFixtures"]
         ),
+        .testTarget(
+            name: "HouseInfrastructureTests",
+            dependencies: ["HouseInfrastructure", "HouseApplication", "HouseDomain"]
+        ),
     ]
 )

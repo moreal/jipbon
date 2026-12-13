@@ -1,3 +1,4 @@
+import Foundation
 import HouseDomain
 
 @MainActor
@@ -5,17 +6,43 @@ public final class ScanSession {
     public private(set) var state: ScanState = .ready
     public private(set) var rooms: [RoomCapture] = []
     public private(set) var structure: StructureCapture?
+    public private(set) var lastSaveError: (any Error)?
+    public let scanID: UUID
+    public private(set) var scanName = ""
 
     private let scanner: any RoomScanning
     private let permission: any CameraPermission
+    private let repository: any ScanRepository
+    private let now: @Sendable () -> Date
+    private let createdAt: Date
 
+    private var hasSavedRecord = false
+    private var savedRecordIsPartial = true
     private var generation = 0
     private var processingTask: Task<Void, Never>?
     private var stateBeforeInterruption: ScanState?
 
-    public init(scanner: any RoomScanning, permission: any CameraPermission) {
+    public init(
+        scanner: any RoomScanning,
+        permission: any CameraPermission,
+        repository: any ScanRepository,
+        scanID: UUID = UUID(),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.scanner = scanner
         self.permission = permission
+        self.repository = repository
+        self.scanID = scanID
+        self.now = now
+        self.createdAt = now()
+    }
+
+    public func setScanName(_ name: String) async {
+        scanName = name
+        guard hasSavedRecord else {
+            return
+        }
+        await checkpoint(isPartial: savedRecordIsPartial, with: structure)
     }
 
     public func start() async {
@@ -133,7 +160,11 @@ public final class ScanSession {
                 return
             }
             structure = merged
-            state = .complete
+            let saved = await checkpoint(isPartial: false, with: merged)
+            guard token == generation else {
+                return
+            }
+            state = saved ? .complete : .failed
         } catch {
             guard token == generation else {
                 return
@@ -143,13 +174,17 @@ public final class ScanSession {
         }
     }
 
-    public func cancel() {
+    public func cancel() async {
+        let savedScanID: UUID? = hasSavedRecord ? scanID : nil
+
         scanner.cancel()
         generation += 1
         processingTask = nil
         stateBeforeInterruption = nil
         rooms = []
         structure = nil
+        hasSavedRecord = false
+        savedRecordIsPartial = true
 
         switch state {
         case .unsupported, .permissionDenied:
@@ -158,6 +193,50 @@ public final class ScanSession {
             .complete, .failed:
             state = .ready
         }
+
+        guard let savedScanID else {
+            return
+        }
+
+        do {
+            try await repository.delete(id: savedScanID)
+        } catch {
+            lastSaveError = error
+        }
+    }
+
+    @discardableResult
+    private func checkpoint(isPartial: Bool, with merged: StructureCapture?) async -> Bool {
+        let token = generation
+        let record = ScanRecord(
+            summary: ScanSummary(
+                id: scanID,
+                name: scanName,
+                createdAt: createdAt,
+                modifiedAt: now(),
+                roomCount: rooms.count,
+                isPartial: isPartial
+            ),
+            rooms: rooms,
+            structure: merged
+        )
+
+        do {
+            try await repository.save(record)
+        } catch {
+            lastSaveError = error
+            return false
+        }
+
+        guard token == generation else {
+            try? await repository.delete(id: scanID)
+            return false
+        }
+
+        hasSavedRecord = true
+        savedRecordIsPartial = isPartial
+        lastSaveError = nil
+        return true
     }
 
     private func beginRoomProcessing() -> Task<Void, Never> {
@@ -179,6 +258,10 @@ public final class ScanSession {
                 if !rooms.contains(where: { $0.id == room.id }) {
                     rooms.append(room)
                 }
+                await checkpoint(isPartial: true, with: nil)
+                guard token == generation else {
+                    return
+                }
                 state = .betweenRooms
             } catch {
                 guard token == generation else {
@@ -192,4 +275,3 @@ public final class ScanSession {
         return task
     }
 }
-

@@ -8,7 +8,11 @@ final class ScanSessionTests: XCTestCase {
     func testUnsupportedDeviceNeverStartsScanner() async {
         let scanner = FakeRoomScanner(isSupported: false)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
 
@@ -19,7 +23,11 @@ final class ScanSessionTests: XCTestCase {
     func testDeniedPermissionNeverStartsScanner() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .notDetermined, requestResult: .denied)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
 
@@ -31,7 +39,11 @@ final class ScanSessionTests: XCTestCase {
     func testRepeatedFinishAddsRoomOnce() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         XCTAssertEqual(session.state, .scanning)
@@ -47,7 +59,11 @@ final class ScanSessionTests: XCTestCase {
     func testEventStreamUpdatesTrackingState() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         scanner.emit(.trackingInterrupted)
@@ -64,7 +80,11 @@ final class ScanSessionTests: XCTestCase {
     func testTrackingLossBlocksUnalignedRoom() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         await session.handle(.trackingInterrupted)
@@ -90,7 +110,11 @@ final class ScanSessionTests: XCTestCase {
     func testRecoveredTrackingAllowsRoom() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         await session.handle(.trackingInterrupted)
@@ -125,7 +149,11 @@ final class ScanSessionTests: XCTestCase {
     func testFinishWaitsForLastRoom() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
         scanner.holdNextFinishRoom()
 
         await session.start()
@@ -156,7 +184,11 @@ final class ScanSessionTests: XCTestCase {
     func testEmptyScanDoesNotMerge() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.finishStructure()
 
@@ -176,7 +208,11 @@ final class ScanSessionTests: XCTestCase {
     func testMergeFailureKeepsRooms() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
         scanner.mergeFails = true
 
         await session.start()
@@ -196,7 +232,11 @@ final class ScanSessionTests: XCTestCase {
     func testNextRoomAddsSecondRoom() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         await session.nextRoom()
@@ -233,7 +273,11 @@ final class ScanSessionTests: XCTestCase {
     func testCancelDuringProcessingDiscardsRoom() async {
         let scanner = FakeRoomScanner(isSupported: true)
         let permission = FakeCameraPermission(status: .authorized)
-        let session = ScanSession(scanner: scanner, permission: permission)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
 
         await session.start()
         await session.finishRoom()
@@ -248,7 +292,7 @@ final class ScanSessionTests: XCTestCase {
 
         XCTAssertEqual(session.state, .processingRoom)
 
-        session.cancel()
+        await session.cancel()
 
         XCTAssertEqual(scanner.cancelCallCount, 1)
         XCTAssertEqual(session.state, .ready)
