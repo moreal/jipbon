@@ -27,7 +27,7 @@ extension ScannedScene {
             case floor
         }
 
-        public enum Confidence: Sendable, Equatable {
+        public enum Confidence: String, Sendable, Equatable {
             case low
             case medium
             case high

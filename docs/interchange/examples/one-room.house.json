@@ -1,0 +1,116 @@
+{
+  "createdAt": "2026-12-13T10:00:00Z",
+  "format": "house-interchange",
+  "generator": {
+    "name": "HouseScan",
+    "source": "RoomPlan",
+    "version": "1.0.0"
+  },
+  "id": "11111111-1111-4111-8111-111111111111",
+  "levels": [
+    {
+      "floors": [
+        {
+          "id": "C0000000-0000-4000-8000-000000000001",
+          "polygon": [[0, 0], [4.2, 0], [4.2, 3.1], [0, 3.1]]
+        }
+      ],
+      "id": "level-0",
+      "index": 0,
+      "objects": [
+        {
+          "category": "bed",
+          "center": [3, 2, 0.3],
+          "id": "E0000000-0000-4000-8000-000000000001",
+          "rotation": 1.5708,
+          "size": [1.5, 2, 0.6]
+        }
+      ],
+      "openings": [
+        {
+          "end": [2.55, 0],
+          "height": 2.1,
+          "id": "B0000000-0000-4000-8000-000000000001",
+          "kind": "door",
+          "offset": 2.1,
+          "scannedOpen": true,
+          "sillHeight": 0,
+          "start": [1.65, 0],
+          "swing": null,
+          "wallId": "A0000000-0000-4000-8000-000000000001",
+          "width": 0.9
+        },
+        {
+          "end": [4.2, 1.6],
+          "height": 1.2,
+          "id": "B0000000-0000-4000-8000-000000000002",
+          "kind": "window",
+          "offset": 1,
+          "sillHeight": 0.9,
+          "start": [4.2, 0.4],
+          "swing": null,
+          "wallId": "A0000000-0000-4000-8000-000000000002",
+          "width": 1.2
+        },
+        {
+          "end": [2.95, 3.1],
+          "height": 2.1,
+          "id": "B0000000-0000-4000-8000-000000000003",
+          "kind": "door",
+          "offset": null,
+          "scannedOpen": false,
+          "sillHeight": 0,
+          "start": [3.85, 3.1],
+          "swing": null,
+          "wallId": null,
+          "width": 0.9
+        }
+      ],
+      "spaces": [
+        {
+          "center": [2.1, 1.55],
+          "id": "D0000000-0000-4000-8000-000000000001",
+          "label": "bedroom"
+        }
+      ],
+      "walls": [
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [4.2, 0],
+          "height": 2.4,
+          "id": "A0000000-0000-4000-8000-000000000001",
+          "start": [0, 0]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [4.2, 3.1],
+          "height": 2.4,
+          "id": "A0000000-0000-4000-8000-000000000002",
+          "start": [4.2, 0]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [0, 3.1],
+          "height": 2.4,
+          "id": "A0000000-0000-4000-8000-000000000003",
+          "start": [4.2, 3.1]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [0, 0],
+          "height": 2.4,
+          "id": "A0000000-0000-4000-8000-000000000004",
+          "start": [0, 3.1]
+        }
+      ]
+    }
+  ],
+  "name": "우리집",
+  "units": "meter",
+  "up": "+z",
+  "version": "1.0"
+}

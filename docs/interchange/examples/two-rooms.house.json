@@ -1,0 +1,128 @@
+{
+  "createdAt": "2026-12-13T10:00:00Z",
+  "format": "house-interchange",
+  "generator": {
+    "name": "HouseScan",
+    "source": "RoomPlan",
+    "version": "1.0.0"
+  },
+  "id": "22222222-2222-4222-8222-222222222222",
+  "levels": [
+    {
+      "floors": [
+        {
+          "id": "C1000000-0000-4000-8000-000000000001",
+          "polygon": [[0, 0], [4.2, 0], [4.2, 3.1], [0, 3.1]]
+        },
+        {
+          "id": "C1000000-0000-4000-8000-000000000002",
+          "polygon": [[4.2, 0], [8, 0], [8, 3.1], [4.2, 3.1]]
+        }
+      ],
+      "id": "level-0",
+      "index": 0,
+      "objects": [
+        {
+          "category": "diningTable",
+          "center": [6.1, 1.55, 0.375],
+          "id": "E1000000-0000-4000-8000-000000000001",
+          "rotation": 0,
+          "size": [1.2, 0.8, 0.75]
+        }
+      ],
+      "openings": [
+        {
+          "end": [4.2, 1.95],
+          "height": 2.1,
+          "id": "B1000000-0000-4000-8000-000000000001",
+          "kind": "door",
+          "offset": 1.5,
+          "scannedOpen": false,
+          "sillHeight": 0,
+          "start": [4.2, 1.05],
+          "swing": {
+            "hinge": "start",
+            "side": "left",
+            "source": "user"
+          },
+          "wallId": "A1000000-0000-4000-8000-000000000004",
+          "width": 0.9
+        }
+      ],
+      "spaces": [
+        {
+          "center": [2.1, 1.55],
+          "id": "D1000000-0000-4000-8000-000000000001",
+          "label": "bedroom"
+        },
+        {
+          "center": [6.1, 1.55],
+          "id": "D1000000-0000-4000-8000-000000000002",
+          "label": "kitchen"
+        }
+      ],
+      "walls": [
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [4.2, 0],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000001",
+          "start": [0, 0]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [0, 3.1],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000002",
+          "start": [4.2, 3.1]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [0, 0],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000003",
+          "start": [0, 3.1]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [4.2, 3.1],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000004",
+          "start": [4.2, 0]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [8, 0],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000005",
+          "start": [4.2, 0]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [4.2, 3.1],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000006",
+          "start": [8, 3.1]
+        },
+        {
+          "baseElevation": 0,
+          "confidence": "high",
+          "end": [8, 3.1],
+          "height": 2.4,
+          "id": "A1000000-0000-4000-8000-000000000007",
+          "start": [8, 0]
+        }
+      ]
+    }
+  ],
+  "name": "Two Rooms",
+  "units": "meter",
+  "up": "+z",
+  "version": "1.0"
+}

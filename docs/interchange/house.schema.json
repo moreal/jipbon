@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "house-interchange document",
+  "description": "One scanned dwelling. See SPEC.md for the field meanings, units and rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "generator",
+    "id",
+    "name",
+    "createdAt",
+    "units",
+    "up",
+    "levels"
+  ],
+  "properties": {
+    "format": { "const": "house-interchange" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "generator": { "$ref": "#/$defs/generator" },
+    "id": { "$ref": "#/$defs/identifier" },
+    "name": { "type": "string" },
+    "createdAt": { "$ref": "#/$defs/timestamp" },
+    "units": { "const": "meter" },
+    "up": { "const": "+z" },
+    "levels": { "type": "array", "items": { "$ref": "#/$defs/level" } },
+    "extensions": { "$ref": "#/$defs/extensions" }
+  },
+  "$defs": {
+    "extensions": {
+      "description": "Program-specific data. Keys are program names; contents are unconstrained.",
+      "type": "object",
+      "additionalProperties": true
+    },
+    "identifier": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "planPoint": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "spacePoint": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "source"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "source": { "type": "string" },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "index", "walls", "openings", "floors", "spaces", "objects"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^level--?[0-9]+$" },
+        "index": { "type": "integer" },
+        "walls": { "type": "array", "items": { "$ref": "#/$defs/wall" } },
+        "openings": { "type": "array", "items": { "$ref": "#/$defs/opening" } },
+        "floors": { "type": "array", "items": { "$ref": "#/$defs/floor" } },
+        "spaces": { "type": "array", "items": { "$ref": "#/$defs/space" } },
+        "objects": { "type": "array", "items": { "$ref": "#/$defs/object" } },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start", "end", "baseElevation", "height", "confidence"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "start": { "$ref": "#/$defs/planPoint" },
+        "end": { "$ref": "#/$defs/planPoint" },
+        "baseElevation": { "type": "number" },
+        "height": { "type": "number" },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "wallId",
+        "offset",
+        "width",
+        "sillHeight",
+        "height",
+        "start",
+        "end",
+        "swing"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "kind": { "enum": ["door", "window", "opening"] },
+        "wallId": {
+          "description": "Parent wall id, or null when the scanner did not name a wall that exists.",
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "offset": {
+          "description": "Meters from the parent wall's start to the opening's center; null without a parent wall.",
+          "type": ["number", "null"]
+        },
+        "width": { "type": "number" },
+        "sillHeight": { "type": "number" },
+        "height": { "type": "number" },
+        "start": { "$ref": "#/$defs/planPoint" },
+        "end": { "$ref": "#/$defs/planPoint" },
+        "scannedOpen": {
+          "description": "Doors only: the door was open when the scanner saw it.",
+          "type": "boolean"
+        },
+        "swing": {
+          "oneOf": [{ "$ref": "#/$defs/swing" }, { "type": "null" }]
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "door" } } },
+          "then": { "required": ["scannedOpen"] }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["window", "opening"] } } },
+          "then": { "not": { "required": ["scannedOpen"] } }
+        },
+        {
+          "description": "An opening without a parent wall carries no offset.",
+          "if": { "properties": { "wallId": { "type": "null" } } },
+          "then": { "properties": { "offset": { "type": "null" } } }
+        }
+      ]
+    },
+    "swing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hinge", "side", "source"],
+      "properties": {
+        "hinge": { "enum": ["start", "end"] },
+        "side": {
+          "description": "Side the door opens to, seen from the opening's start looking toward its end.",
+          "enum": ["left", "right"]
+        },
+        "source": { "enum": ["user"] },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "floor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "polygon"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "polygon": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/planPoint" },
+          "minItems": 3
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "center"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "label": {
+          "enum": ["livingRoom", "kitchen", "diningRoom", "bedroom", "bathroom", "unidentified"]
+        },
+        "center": { "$ref": "#/$defs/planPoint" },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "center", "size", "rotation"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "category": { "type": "string" },
+        "center": { "$ref": "#/$defs/spacePoint" },
+        "size": {
+          "description": "Width, depth, height in meters in the object's own frame.",
+          "$ref": "#/$defs/spacePoint"
+        },
+        "rotation": {
+          "description": "Counter-clockwise radians about +z from the house +x axis to the object's width axis.",
+          "type": "number"
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    }
+  }
+}

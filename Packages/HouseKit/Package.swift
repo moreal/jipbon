@@ -21,14 +21,22 @@ let package = Package(
             name: "HouseInfrastructure",
             dependencies: ["HouseApplication", "HouseDomain"]
         ),
-        .testTarget(name: "HouseDomainTests", dependencies: ["HouseDomain"]),
+        .target(
+            name: "HouseTestFixtures",
+            dependencies: ["HouseDomain"],
+            path: "Tests/HouseTestFixtures"
+        ),
+        .testTarget(
+            name: "HouseDomainTests",
+            dependencies: ["HouseDomain", "HouseTestFixtures"]
+        ),
         .testTarget(
             name: "HouseApplicationTests",
             dependencies: ["HouseApplication", "HouseDomain"]
         ),
         .testTarget(
             name: "HouseExportFormatsTests",
-            dependencies: ["HouseExportFormats"]
+            dependencies: ["HouseExportFormats", "HouseDomain", "HouseTestFixtures"]
         ),
     ]
 )
