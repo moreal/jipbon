@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Jipbon 집본 — 집을 스캔해 데스크탑과 AI로 넘깁니다</title>
+		<meta
+			name="description"
+			content="LiDAR가 달린 iPhone으로 집을 스캔하면 2D 평면도, 3D 모델, 구조 데이터를 ZIP 하나로 내보냅니다. 무료, 계정 없음, 오프라인 동작."
+		/>
+		<meta name="color-scheme" content="light dark" />
+		<link rel="icon" href="icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="icon-180.png" />
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+		<main id="main">
+			<section class="hero" aria-labelledby="hero-title">
+				<p class="hero-icon">
+					<img
+						src="icon.svg"
+						width="112"
+						height="112"
+						alt="집본 아이콘. 두 방으로 나뉜 평면도와 문 하나가 그려진 둥근 사각형."
+					/>
+				</p>
+				<h1 id="hero-title">Jipbon 집본</h1>
+				<p class="lede">
+					LiDAR가 달린 iPhone으로 집을 스캔하면, 그 결과를 데스크탑과 다른 프로그램,
+					AI로 넘깁니다.
+				</p>
+				<p class="hero-action">
+					<a class="button" href="https://github.com/moreal/jipbon"
+						>GitHub에서 소스 보기</a
+					>
+				</p>
+				<p class="note">
+					무료입니다. 계정을 만들지 않습니다. 인터넷이 없어도 동작합니다.
+				</p>
+			</section>
+
+			<section id="use" class="section" aria-labelledby="use-title">
+				<h2 id="use-title">사용 방법</h2>
+				<ol class="steps" role="list">
+					<li>
+						<h3>방을 하나씩 스캔합니다</h3>
+						<p>
+							걸어 다니며 방마다 스캔합니다. 방을 옮겨 가며 찍은 결과는 하나의 집으로
+							합쳐집니다.
+						</p>
+					</li>
+					<li>
+						<h3>평면도와 3D 모델을 확인합니다</h3>
+						<p>
+							2D 평면도와 3D 모델을 나란히 봅니다. 필요하면 문이 열리는 방향을 직접
+							지정합니다. 지정하지 않은 문은 방향 없이 표시됩니다.
+						</p>
+					</li>
+					<li>
+						<h3>ZIP 하나로 공유합니다</h3>
+						<p>
+							iOS 공유 시트로 AirDrop, 파일 앱, iCloud Drive, 메일 어디로든 보냅니다.
+							앱은 서버를 거치지 않습니다.
+						</p>
+					</li>
+				</ol>
+
+				<h3 class="subhead">ZIP 안에 들어 있는 것</h3>
+				<p>
+					묶음은 폴더 하나를 통째로 압축한 평범한 ZIP입니다. 전용 확장자가 없어 어느
+					데스크탑에서도 추가 프로그램 없이 풀립니다.
+				</p>
+				<dl class="files">
+					<dt><code>house.json</code></dt>
+					<dd>구조 데이터. 글을 읽는 AI와 다른 프로그램이 씁니다.</dd>
+					<dt><code>plan.svg</code></dt>
+					<dd>평면도 벡터 그림. 브라우저와 벡터 편집기에서 열립니다.</dd>
+					<dt><code>plan.dxf</code></dt>
+					<dd>평면도 CAD 도면. 밀리미터 단위이고 CAD 프로그램에서 열립니다.</dd>
+					<dt><code>plan.png</code></dt>
+					<dd>평면도 이미지. 이미지 뷰어와 이미지를 읽는 AI가 씁니다.</dd>
+					<dt><code>model.usdz</code></dt>
+					<dd>3D 모델. Apple 기기의 Quick Look과 Blender에서 열립니다.</dd>
+					<dt><code>model.obj</code></dt>
+					<dd>3D 모델. 대부분의 3D 프로그램이 읽습니다.</dd>
+					<dt><code>README.md</code></dt>
+					<dd>
+						파일 구성과 좌표 규칙, 방·벽·문 개수 요약. 사람과 AI가 함께 읽습니다.
+					</dd>
+				</dl>
+			</section>
+
+			<section id="download" class="section" aria-labelledby="download-title">
+				<h2 id="download-title">다운로드</h2>
+				<p class="callout">
+					아직 App Store에 없습니다. 출시일도 정해지지 않았습니다. 지금은 GitHub의
+					소스를 직접 빌드해서 씁니다.
+				</p>
+				<p>
+					Xcode가 설치된 Mac과 LiDAR 스캐너가 있는 iPhone이 필요합니다. 빌드는 네
+					단계입니다.
+				</p>
+				<ol class="build">
+					<li>
+						저장소를 클론합니다.
+						<code>git clone https://github.com/moreal/jipbon.git</code>
+					</li>
+					<li>Xcode에서 프로젝트를 엽니다.</li>
+					<li>연결한 iPhone을 실행 대상 기기로 고릅니다.</li>
+					<li>
+						실행 버튼을 누릅니다. 기기에 처음 설치할 때는 Xcode에서 개발 팀을 한 번
+						고릅니다.
+					</li>
+				</ol>
+				<p>
+					소스와 이슈는
+					<a href="https://github.com/moreal/jipbon">github.com/moreal/jipbon</a>에
+					있습니다.
+				</p>
+			</section>
+
+			<section id="integrate" class="section" aria-labelledby="integrate-title">
+				<h2 id="integrate-title">다른 서비스에서 받기</h2>
+				<p>
+					이 앱은 내보내기만 합니다. 다른 프로그램이 만든 파일을 읽어 들이는 경로는
+					없습니다. 사용자가 iOS 공유 시트에서 파일을 골라 보내는 것이 유일한 전달
+					경로입니다.
+				</p>
+
+				<div class="paths">
+					<article>
+						<h3>웹 서비스</h3>
+						<p>
+							ZIP이나 <code>house.json</code>을 업로드로 받습니다. 파일 하나를 그대로
+							받는 편이 가장 단순하고, ZIP을 받았다면 풀어서 <code>house.json</code>만
+							읽으면 됩니다.
+						</p>
+					</article>
+					<article>
+						<h3>iOS 앱</h3>
+						<p>
+							공유 확장(Share Extension)을 넣으면 공유 시트에 자기 앱이 나타납니다.
+							또는 JSON과 ZIP의 문서 형식 선언(UTType)을 추가해 파일 앱에서 바로 열리게
+							합니다.
+						</p>
+					</article>
+				</div>
+
+				<h3 class="subhead">house.json의 요점</h3>
+				<ul class="facts-list">
+					<li>
+						길이는 미터, 각도는 라디안입니다. 오른손 좌표계이고 <code>+z</code>가
+						위입니다. 평면도는 <code>x</code>-<code>y</code> 평면입니다.
+					</li>
+					<li>
+						벽은 평면 위의 선분(<code>start</code>, <code>end</code>)에
+						<code>height</code>를 더한 것입니다. 벽 두께는 없습니다.
+					</li>
+					<li>
+						개구부는 <code>kind</code>가 <code>door</code>, <code>window</code>,
+						<code>opening</code> 중 하나이고 <code>wallId</code>, <code>offset</code>,
+						<code>width</code>를 가집니다. <code>wallId</code>가 <code>null</code>이면
+						<code>offset</code>도 <code>null</code>이고, 그 개구부로 벽을 자르지
+						않습니다.
+					</li>
+					<li>
+						<code>swing</code>은 사용자가 정한 문 방향이며 정하지 않았으면
+						<code>null</code>입니다. <code>null</code>에서 방향을 추측하지 않습니다.
+					</li>
+					<li>
+						모르는 필드는 무시합니다. <code>version</code>의 주 버전이 1이 아니면
+						읽기를 거부합니다.
+					</li>
+				</ul>
+
+				<h3 class="subhead">house.json 읽기</h3>
+				<p>
+					의존성 없는 Node 스크립트입니다. 층마다 벽·문·창 개수와 가장 긴 벽을
+					출력합니다.
+				</p>
+				<pre id="read-house"><code>
+#!/usr/bin/env node
+// house.json을 읽어 층마다 벽·문·창 개수와 가장 긴 벽을 출력한다. 의존성은 없다.
+import { readFileSync } from "node:fs";
+
+const [file] = process.argv.slice(2);
+if (!file) {
+	console.error("usage: node read-house.mjs &lt;house.json&gt;");
+	process.exit(2);
+}
+
+const house = JSON.parse(readFileSync(file, "utf8"));
+if (String(house.version ?? "").split(".")[0] !== "1") {
+	console.error(`unsupported major version: ${house.version}`);
+	process.exit(1);
+}
+
+for (const level of house.levels) {
+	const countOf = (kind) =&gt;
+		level.openings.filter((opening) =&gt; opening.kind === kind).length;
+	let longest = null;
+	for (const wall of level.walls) {
+		const length = Math.hypot(
+			wall.end[0] - wall.start[0],
+			wall.end[1] - wall.start[1],
+		);
+		if (longest === null || length &gt; longest.length) longest = { wall, length };
+	}
+
+	console.log(`level ${level.index} (${level.id})`);
+	console.log(`  walls: ${level.walls.length}`);
+	console.log(`  doors: ${countOf("door")}`);
+	console.log(`  windows: ${countOf("window")}`);
+	console.log(
+		`  longest wall: ${longest ? `${longest.wall.id} ${longest.length.toFixed(2)} m` : "none"}`,
+	);
+}
+</code></pre>
+
+				<p class="more">
+					문서:
+					<a
+						href="https://github.com/moreal/jipbon/blob/main/docs/interchange/SPEC.md"
+						>교환 명세(영어)</a
+					>
+					·
+					<a
+						href="https://github.com/moreal/jipbon/blob/main/docs/interchange/house.schema.json"
+						>JSON Schema</a
+					>
+					·
+					<a
+						href="https://github.com/moreal/jipbon/blob/main/docs/interchange/examples/one-room.house.json"
+						>한 방 예시</a
+					>
+					·
+					<a
+						href="https://github.com/moreal/jipbon/blob/main/docs/interchange/examples/two-rooms.house.json"
+						>두 방 예시</a
+					>
+				</p>
+			</section>
+		</main>
+
+		<footer class="footer">
+			<div class="footer-inner">
+				<p>
+					<a href="https://github.com/moreal/jipbon">github.com/moreal/jipbon</a>
+				</p>
+				<p>GNU Affero General Public License v3.0 (AGPL-3.0)</p>
+			</div>
+		</footer>
+	</body>
+</html>

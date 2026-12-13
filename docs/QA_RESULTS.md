@@ -31,6 +31,10 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-STORE-02 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testFailedWritePreservesPreviousRecord` 통과 |
 | QA-STORE-03 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testCorruptRecordDoesNotHideOtherScans` 통과 |
 | QA-STORE-04 | 통과 | 2026-12-13 | Task 6 커밋 | macOS 27.2, Swift 6.4.2 | `testEachFinishedRoomIsCheckpointed` 통과 |
+| QA-SITE-01 | 통과 | 2026-12-13 | Task 9 커밋 | macOS 27.2, Node | `scripts/check-site.sh`가 `site check passed`, 종료 코드 0 |
+| QA-SITE-02 | 통과 | 2026-12-13 | 같음 | 같음 | 같은 스크립트의 외부 요청 검사 통과 |
+| QA-SITE-03 | 통과 | 2026-12-13 | 같음 | 같음 | 예제가 `walls: 4`, `doors: 2` 출력. 코드 블록과 예제 파일 일치 |
+| QA-SITE-04 | 통과 | 2026-12-13 | 같음 | 앱 내장 브라우저, 1280px와 375px, 밝은 모드와 어두운 모드 | 네 조합 모두 가로 스크롤 없음. 구역 순서는 첫 화면, `use`, `download`, `integrate`, 바닥글. 콘솔 오류 없음 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
 
