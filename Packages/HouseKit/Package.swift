@@ -32,7 +32,7 @@ let package = Package(
         ),
         .testTarget(
             name: "HouseApplicationTests",
-            dependencies: ["HouseApplication", "HouseDomain"]
+            dependencies: ["HouseApplication", "HouseDomain", "HouseTestFixtures"]
         ),
         .testTarget(
             name: "HouseExportFormatsTests",

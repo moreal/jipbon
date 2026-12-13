@@ -19,7 +19,17 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-IX-04 | 통과 | 2026-12-13 | Task 3 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOpeningOffsetMatchesWallPosition` 통과. 예시 파일을 파이썬으로 다시 계산해도 `offset`과 `width`가 `start`, `end`와 1e-6 안에서 같다 |
 | QA-IX-05 | 통과 | 2026-12-13 | Task 3 작업 트리 | macOS 27.2, Swift 6.4.2 | `testParentlessDoorHasNullWallId` 통과 |
 | QA-IX-06 | 통과 | 2026-12-13 | Task 3 작업 트리 | macOS 27.2, Swift 6.4.2 | `testSwingIsNullWithoutOverride`, `testMergedSurfacesAppearOnce` 통과 |
+| QA-PLAN-01 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testDoorGapMatchesWidth` 통과. 제외된 벽 구간이 0.90 m |
+| QA-PLAN-02 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testRotatedWallGapStaysOnWall` 통과. 90도 회전한 벽에서 제외 구간의 양 끝이 벽 선 위에 있고 폭이 0.90 m |
+| QA-PLAN-03 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testParentlessDoorDoesNotCutUnrelatedWall` 통과. 부모 벽이 없는 문이 놓인 북쪽 벽이 잘리지 않고 4.2 m로 남는다 |
+| QA-PLAN-04 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testMergedSurfacesAreNotRepeatedPerRoom` 통과. 병합된 문 하나가 기호 하나이고 공유 벽의 제외 구간도 한 번만 생긴다 |
+| QA-DOOR-01 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOpenStateAloneCreatesNoSwingArc` 통과. 스캔 때 열려 있던 문에 보정이 없으면 `swing`이 `nil` |
+| QA-DOOR-02 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOverrideSurvivesViewportRotation` 통과. 일곱 개 회전 각도에서 스크린 좌표의 문짝이 시작→끝 방향에 대해 같은 쪽에 있고, 모델은 회전과 무관하게 같다 |
+| QA-DOOR-03 | 통과 | 2026-12-13 | Task 4·5 작업 트리 | macOS 27.2, Swift 6.4.2 | `testOverrideLeavesRawCaptureUntouched` 통과. 보정 전후로 모든 방과 구조의 `RawCapture`가 같다 |
+| QA-IX-07 | 통과 | 2026-12-13 | Task 3 커밋 `516281d` | 별도 에이전트(Opus), `SPEC.md`와 `two-rooms.house.json`만 열람 | 좌표 규칙, 벽 7개, 문 1개, 경첩 (4.2, 1.05), 열림 방향 (-1, 0)을 추측 없이 답함. 지적된 모호한 두 문장은 명세에서 고침 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
 
 QA-IX-07은 아직 기록하지 않는다. 앱 코드를 보지 않은 판독자를 이 환경에서 띄울 수 없었다. 서브에이전트 인증이 만료되어 두 제공자 모두 실행 전에 실패했다. 대신 `SPEC.md` 7절의 예시 값이 `examples/one-room.house.json`과 같은지 확인했다.
+
+QA-PLAN-05, QA-PLAN-06, QA-DOOR-04는 시뮬레이터나 실기기에서 사람이 확인하는 케이스이고 해당 화면이 아직 없으므로 기록하지 않는다. Task 4·5의 자동 케이스는 `swift test --package-path Packages/HouseKit`가 `HouseDomainTests` 19개와 `HouseApplicationTests` 15개를 모두 통과한 같은 빌드에서 확인했다.

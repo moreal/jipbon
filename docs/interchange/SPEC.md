@@ -144,8 +144,9 @@ so it can be placed even when the wall it belongs to is unknown.
 | `swing` | object or null | – | yes | The user's door direction. `null` when nobody set it, which is the normal case. See section 6. |
 
 When `wallId` is not `null`, `start` is the end closer to the parent wall's `start` and `end` is the
-end closer to the wall's `end`. When `wallId` is `null` the two ends are written in the order the
-geometry gave them and may appear in either order.
+end closer to the wall's `end`. When `wallId` is `null` the order of the two ends comes from the
+scanned surface's own frame. That order carries no meaning by itself, but it is the same every time
+the same scan is exported, so a `swing` on such a door stays valid.
 
 A reader must reconstruct the span from `offset` and `width` only as a consistency check; `start`
 and `end` are authoritative.
@@ -223,7 +224,9 @@ which side of the opening the leaf turns to.
 
 - `hinge` names the opening endpoint that holds the hinge: `"start"` or `"end"`.
 - `side` is `"left"` or `"right"` **seen from the opening's `start` looking toward its `end`**. Left
-  is the side on your left hand in that direction.
+  is the side on your left hand in that direction, with your head toward `+z`. As a formula: let
+  `(dx, dy)` be the unit vector from `start` to `end`. The left direction is `(-dy, dx)` and the
+  right direction is `(dy, -dx)`.
 - To draw it: put the hinge point at the named endpoint. The leaf is as long as `width`. Draw the
   closed leaf along the opening and the open leaf perpendicular to the opening on the `side` side,
   and connect them with a quarter arc of radius `width` centered on the hinge point.
