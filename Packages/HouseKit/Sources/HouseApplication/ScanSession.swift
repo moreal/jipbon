@@ -3,18 +3,27 @@ import HouseDomain
 
 @MainActor
 public final class ScanSession {
-    public private(set) var state: ScanState = .ready
+    public private(set) var state: ScanState = .ready {
+        didSet {
+            guard state != oldValue else { return }
+            stateContinuation.yield(state)
+        }
+    }
     public private(set) var rooms: [RoomCapture] = []
     public private(set) var structure: StructureCapture?
     public private(set) var lastSaveError: (any Error)?
     public let scanID: UUID
     public private(set) var scanName = ""
+    /// Every state this session moves to, so a screen can follow it without asking again.
+    public var stateChanges: AsyncStream<ScanState> { stateStream }
 
     private let scanner: any RoomScanning
     private let permission: any CameraPermission
     private let repository: any ScanRepository
     private let now: @Sendable () -> Date
     private let createdAt: Date
+    private let stateStream: AsyncStream<ScanState>
+    private let stateContinuation: AsyncStream<ScanState>.Continuation
 
     private var hasSavedRecord = false
     private var savedRecordIsPartial = true
@@ -29,6 +38,9 @@ public final class ScanSession {
         scanID: UUID = UUID(),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        let (stateStream, stateContinuation) = AsyncStream.makeStream(of: ScanState.self)
+        self.stateStream = stateStream
+        self.stateContinuation = stateContinuation
         self.scanner = scanner
         self.permission = permission
         self.repository = repository

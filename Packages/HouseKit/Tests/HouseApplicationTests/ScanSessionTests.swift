@@ -312,4 +312,26 @@ final class ScanSessionTests: XCTestCase {
         XCTAssertEqual(scanner.mergeCallCount, 0)
         XCTAssertEqual(session.state, .ready)
     }
+
+    func testStateChangesReportsEveryTransition() async {
+        let scanner = FakeRoomScanner(isSupported: true)
+        let permission = FakeCameraPermission(status: .authorized)
+        let session = ScanSession(
+            scanner: scanner,
+            permission: permission,
+            repository: FakeScanRepository()
+        )
+        var changes = session.stateChanges.makeAsyncIterator()
+
+        await session.start()
+        await session.finishRoom()
+
+        let started = await changes.next()
+        let processing = await changes.next()
+        let betweenRooms = await changes.next()
+
+        XCTAssertEqual(started, ScanState.scanning)
+        XCTAssertEqual(processing, ScanState.processingRoom)
+        XCTAssertEqual(betweenRooms, ScanState.betweenRooms)
+    }
 }
