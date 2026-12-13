@@ -9,5 +9,9 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-SCAN-01 | 통과 | 2026-12-13 | 같음 | 같음 | `testUnsupportedDeviceNeverStartsScanner` 통과 |
 | QA-SCAN-02 | 통과 | 2026-12-13 | 같음 | 같음 | `testDeniedPermissionNeverStartsScanner` 통과 |
 | QA-SCAN-03 | 통과 | 2026-12-13 | 같음 | 같음 | `testRepeatedFinishAddsRoomOnce` 통과 |
+| QA-MERGE-01 | 통과 | 2026-12-13 | Task 2 커밋 | macOS 27.2, Swift 6.4.2 | `testTrackingLossBlocksUnalignedRoom` 통과 |
+| QA-MERGE-02 | 통과 | 2026-12-13 | Task 2 커밋 | macOS 27.2, Swift 6.4.2 | `testFinishWaitsForLastRoom` 통과 |
+| QA-MERGE-03 | 통과 | 2026-12-13 | Task 2 커밋 | macOS 27.2, Swift 6.4.2 | `testEmptyScanDoesNotMerge` 통과 |
+| QA-MERGE-04 | 통과 | 2026-12-13 | Task 2 커밋 | macOS 27.2, Swift 6.4.2 | `testMergeFailureKeepsRooms` 통과 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
