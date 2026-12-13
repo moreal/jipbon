@@ -19,7 +19,7 @@ let package = Package(
         .target(name: "HouseExportFormats", dependencies: ["HouseDomain"]),
         .target(
             name: "HouseInfrastructure",
-            dependencies: ["HouseApplication", "HouseDomain"]
+            dependencies: ["HouseApplication", "HouseDomain", "HouseExportFormats"]
         ),
         .target(
             name: "HouseTestFixtures",
@@ -32,7 +32,12 @@ let package = Package(
         ),
         .testTarget(
             name: "HouseApplicationTests",
-            dependencies: ["HouseApplication", "HouseDomain", "HouseTestFixtures"]
+            dependencies: [
+                "HouseApplication",
+                "HouseDomain",
+                "HouseInfrastructure",
+                "HouseTestFixtures",
+            ]
         ),
         .testTarget(
             name: "HouseExportFormatsTests",
@@ -40,7 +45,12 @@ let package = Package(
         ),
         .testTarget(
             name: "HouseInfrastructureTests",
-            dependencies: ["HouseInfrastructure", "HouseApplication", "HouseDomain"]
+            dependencies: [
+                "HouseInfrastructure",
+                "HouseApplication",
+                "HouseDomain",
+                "HouseTestFixtures",
+            ]
         ),
     ]
 )

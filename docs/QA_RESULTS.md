@@ -5,7 +5,6 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | 케이스 | 결과 | 날짜 | 빌드 | 환경 | 증거 |
 | --- | --- | --- | --- | --- | --- |
 | QA-ARCH-01 | 통과 | 2026-12-13 | `feat/task-1-skeleton` 작업 트리 | macOS 27.2, Swift 6.4.2 | `scripts/check-architecture.sh`가 `architecture check passed`, 종료 코드 0. `HouseApplication`에 `import RoomPlan`을 넣으면 종료 코드 1 |
-| QA-ARCH-02 | 통과 | 2026-12-13 | 같음 | 같음 | `swift test --package-path Packages/HouseKit`가 시뮬레이터 없이 6개 테스트 통과 |
 | QA-SCAN-01 | 통과 | 2026-12-13 | 같음 | 같음 | `testUnsupportedDeviceNeverStartsScanner` 통과 |
 | QA-SCAN-02 | 통과 | 2026-12-13 | 같음 | 같음 | `testDeniedPermissionNeverStartsScanner` 통과 |
 | QA-SCAN-03 | 통과 | 2026-12-13 | 같음 | 같음 | `testRepeatedFinishAddsRoomOnce` 통과 |
@@ -35,9 +34,21 @@ PLAN.md 8절의 QA 케이스 실행 기록이다. 아직 실행하지 않은 케
 | QA-SITE-02 | 통과 | 2026-12-13 | 같음 | 같음 | 같은 스크립트의 외부 요청 검사 통과 |
 | QA-SITE-03 | 통과 | 2026-12-13 | 같음 | 같음 | 예제가 `walls: 4`, `doors: 2` 출력. 코드 블록과 예제 파일 일치 |
 | QA-SITE-04 | 통과 | 2026-12-13 | 같음 | 앱 내장 브라우저, 1280px와 375px, 밝은 모드와 어두운 모드 | 네 조합 모두 가로 스크롤 없음. 구역 순서는 첫 화면, `use`, `download`, `integrate`, 바닥글. 콘솔 오류 없음 |
+| QA-EXP-01 | 통과 | 2026-12-13 | 같음 | macOS 27.2, Swift 6.4.2 | `testSVGWallLengthsMatchHouse` 통과. SVG에서 다시 읽은 벽 선 길이가 `FloorPlanModel`의 벽 구간과 1e-3 m 안에서 같고, 벽 좌표가 뒤집히지 않은 평면 좌표다 |
+| QA-EXP-02 | 통과 | 2026-12-13 | 같음 | 같음 | `testDXFWallLengthsMatchHouseInMillimeters` 통과. 가장 긴 벽이 4200 mm, 가장 짧은 구간이 400 mm로 밀리미터 단위다 |
+| QA-EXP-03 | 통과 | 2026-12-13 | 같음 | 같음 | `testDXFUsesOnlyDeclaredLayers` 통과. LAYER 표에 `WALL`, `DOOR`, `WINDOW`, `OPENING` 네 개가 있고 모든 개체가 그중 하나에 속하며 종류는 `LINE`, `ARC`뿐이다 |
+| QA-EXP-04 | 통과 | 2026-12-13 | 같음 | 같음 | `testUnknownSwingDrawsNoArc` 통과. `swing`이 없는 문에는 SVG의 `door-swing`, `door-leaf`가 없고 DXF의 ARC도 없다. 보정이 있는 문 하나만 원호를 그리는 것은 `testKnownSwingDrawsOneArc`가 확인한다 |
+| QA-EXP-05 | 통과 | 2026-12-13 | 같음 | 같음 | `testBundleFailsWholeWhenOneFormatFails` 통과. PNG 렌더링을 실패시키면 `ExportFormatError`가 PNG를 이름으로 담아 던져지고, 루트 아래에 임시 디렉터리나 ZIP이 남지 않는다 |
+| QA-EXP-06 | 통과 | 2026-12-13 | 같음 | 같음 | `testReadmeCountsMatchHouse` 통과. README의 레벨 1, 벽 4, 문 2, 창문 1, 통로 0, 공간 1, 객체 1이 `House`와 같고, 가장 긴 벽의 길이와 문별 swing 유무도 같다 |
 
 QA-ARCH-01의 SwiftUI 규칙은 앱 타깃이 생긴 뒤 다시 확인한다. 지금은 패키지 안에 SwiftUI import가 없다는 것만 확인했다.
 
 QA-IX-07은 아직 기록하지 않는다. 앱 코드를 보지 않은 판독자를 이 환경에서 띄울 수 없었다. 서브에이전트 인증이 만료되어 두 제공자 모두 실행 전에 실패했다. 대신 `SPEC.md` 7절의 예시 값이 `examples/one-room.house.json`과 같은지 확인했다.
 
 QA-PLAN-05, QA-PLAN-06, QA-DOOR-04는 시뮬레이터나 실기기에서 사람이 확인하는 케이스이고 해당 화면이 아직 없으므로 기록하지 않는다. Task 4·5의 자동 케이스는 `swift test --package-path Packages/HouseKit`가 `HouseDomainTests` 19개와 `HouseApplicationTests` 15개를 모두 통과한 같은 빌드에서 확인했다.
+
+Task 7 트리에서 QA-ARCH-01과 QA-ARCH-02를 다시 실행해 통과했다. `scripts/check-architecture.sh`는 종료 코드 0, `swift test --package-path Packages/HouseKit`는 시뮬레이터 없이 네 타깃 63개 테스트를 모두 통과했다. `HouseInfrastructure`가 `HouseExportFormats`를 import하는 것은 바깥 계층끼리의 의존이라 계층 규칙에 걸리지 않는다.
+
+Task 7의 ZIP 방법은 PLAN.md 5.6의 추정대로 동작했다. `NSFileCoordinator`의 `forUploading` 옵션이 폴더를 ZIP으로 만들고, `testZipRoundTrip`이 `/usr/bin/unzip`으로 풀어 파일 목록과 내용이 같은지 확인한다. 압축 파일 안에 폴더 이름이 한 겹으로 남으므로 받는 쪽에서 폴더 하나로 풀린다.
+
+QA-EXP-07부터 QA-EXP-12까지와 QA-AI-01, QA-AI-02, QA-IX-08은 사람이 Mac이나 기기에서 확인하거나 아직 만들지 않은 참조 리더가 필요하므로 기록하지 않는다. 공유 메뉴를 연결하는 화면 작업도 이번 범위가 아니다.

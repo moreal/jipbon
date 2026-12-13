@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.25 -3.35 8.5 3.6">
+<style>
+line, path { fill: none; }
+.wall { stroke: #222222; stroke-width: 0.02; }
+.window { stroke: #1f6feb; stroke-width: 0.02; }
+.passage { stroke: #909090; stroke-width: 0.02; stroke-dasharray: 0.08 0.06; }
+.door { stroke: #222222; stroke-width: 0.02; stroke-dasharray: 0.05 0.05; }
+.door-leaf { stroke: #c2410c; stroke-width: 0.02; }
+.door-swing { stroke: #c2410c; stroke-width: 0.01; }
+</style>
+<g transform="scale(1,-1)">
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000001" x1="0" y1="0" x2="4.2" y2="0"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000002" x1="4.2" y1="3.1" x2="0" y2="3.1"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000003" x1="0" y1="3.1" x2="0" y2="0"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000004" x1="4.2" y1="0" x2="4.2" y2="1.05"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000004" x1="4.2" y1="1.95" x2="4.2" y2="3.1"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000005" x1="4.2" y1="0" x2="8" y2="0"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000006" x1="8" y1="3.1" x2="4.2" y2="3.1"/>
+  <line class="wall" data-id="A1000000-0000-4000-8000-000000000007" x1="8" y1="0" x2="8" y2="3.1"/>
+  <line class="door" data-id="B1000000-0000-4000-8000-000000000001" x1="4.2" y1="1.05" x2="4.2" y2="1.95"/>
+  <line class="door-leaf" data-id="B1000000-0000-4000-8000-000000000001" x1="4.2" y1="1.05" x2="3.3" y2="1.05"/>
+  <path class="door-swing" data-id="B1000000-0000-4000-8000-000000000001" d="M 4.2 1.95 A 0.9 0.9 0 0 1 3.3 1.05"/>
+</g>
+</svg>

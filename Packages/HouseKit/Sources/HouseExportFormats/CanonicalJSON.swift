@@ -103,15 +103,7 @@ enum CanonicalJSON {
     }
 
     private static func numberText(_ number: Double) -> String {
-        guard number.isFinite else { return "0" }
-        var text = String(format: "%.4f", locale: nil, number)
-        while text.hasSuffix("0") {
-            text.removeLast()
-        }
-        if text.hasSuffix(".") {
-            text.removeLast()
-        }
-        return text == "-0" ? "0" : text
+        NumberText.text(number)
     }
 
     private static func quoted(_ text: String) -> String {

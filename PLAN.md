@@ -191,7 +191,7 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 | Domain | `HouseDomain` | 엔티티와 순수 규칙. `ScannedScene`, `DoorOverride`, `ScanRecord`, `House`, `FloorPlanModel`, `HouseBuilder`, `FloorPlanProjector` | Foundation, simd |
 | Application | `HouseApplication` | 유스케이스와 포트(프로토콜). `ScanSession`, `SaveScan`, `ListScans`, `LoadScan`, `DeleteScan`, `SetDoorSwing`, `MakeFloorPlan`, `ExportScan` | `HouseDomain` |
 | Interface adapters | `HouseExportFormats` | `House`와 `FloorPlanModel`을 파일 내용으로 바꾸는 순수 작성기. `house.json`, SVG, DXF, README | `HouseDomain` |
-| Infrastructure | `HouseInfrastructure` | 포트의 구현. RoomPlan 스캐너, 파일 저장소, USDZ·OBJ 생성, PNG 렌더링, ZIP | `HouseApplication`, `HouseDomain`, Apple 프레임워크 |
+| Infrastructure | `HouseInfrastructure` | 포트의 구현. RoomPlan 스캐너, 파일 저장소, USDZ 생성, PNG 렌더링, ZIP, 작성기 연결 | `HouseApplication`, `HouseDomain`, `HouseExportFormats`, Apple 프레임워크 |
 | Presentation과 조립 | 앱 타깃 `HouseScan` | SwiftUI 화면, 뷰 모델, 의존성 조립 | 전부 |
 
 규칙.
@@ -210,7 +210,8 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 | `RoomScanning` | 지원 여부, 스캔 시작, 방 종료, 병합, 추적 상태 이벤트 | `RoomPlanScanner` |
 | `CameraPermission` | 카메라 권한 조회와 요청 | `AVCameraPermission` |
 | `ScanRepository` | 기록 목록, 저장, 읽기, 삭제 | `FileScanRepository` |
-| `ModelExporting` | 기록에서 USDZ와 OBJ 파일 생성 | `RoomPlanModelExporter` |
+| `ModelExporting` | 기록에서 USDZ 파일 생성 | `RoomPlanModelExporter` |
+| `ExportFormatting` | `House`와 `FloorPlanModel`을 `house.json`, SVG, DXF, OBJ, README 내용으로 변환. Application이 작성기 타깃을 import하지 않게 한다 | `HouseExportFormatter` |
 | `PlanRasterizing` | `FloorPlanModel`을 PNG로 렌더링 | `CoreGraphicsPlanRasterizer` |
 | `Archiving` | 폴더를 ZIP 파일로 묶기 | `ZipArchiver` |
 
@@ -412,6 +413,8 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 
 후보 A의 결과가 Blender에서 올바른 축척과 위 방향으로 열리면 A를 쓴다. 아니면 B를 쓴다.
 
+**결정(2026-12-13).** 후보 B를 쓴다. 시험할 실제 스캔 USDZ가 없었고, 후보 B는 Mac에서 테스트로 검증할 수 있다. `OBJWriter`는 OBJ 관례에 맞춰 `y`를 위로 쓴다. 교환 문서의 `(x, y, z)`가 OBJ의 `(x, z, -y)`가 된다.
+
 **AI에게 넘기는 경로.** `house.json`은 글만 읽는 AI에게, `plan.png`는 이미지를 받는 AI에게 준다. `README.md`는 두 파일을 해석하는 규칙을 담는다. 결과 화면의 공유 메뉴에서 `house.json`과 `README.md`만 따로 고를 수 있다.
 
 ### 5.6 묶음과 전달
@@ -419,7 +422,7 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 - 공유 메뉴의 항목은 `전체 묶음`, `3D 모델`, `평면도`, `구조 데이터`다.
 - `전체 묶음`은 5.5의 파일을 폴더 하나에 담아 ZIP으로 만든다. 파일 이름은 `<스캔 이름>.zip`이다. 전용 확장자를 만들지 않는다. 어느 데스크탑에서도 추가 프로그램 없이 풀린다.
 - 전달은 iOS 공유 시트에 맡긴다. AirDrop, 파일 앱, iCloud Drive, 메일이 포함된다. 앱은 서버나 계정을 두지 않는다.
-- ZIP은 `NSFileCoordinator`의 `forUploading` 옵션으로 만든다. Foundation에는 공개된 ZIP 쓰기 API가 없다. 이 방법이 폴더를 ZIP으로 만든다는 것은 추정이며 Task 7에서 먼저 확인한다. 실패하면 ZIPFoundation 패키지를 쓴다.
+- ZIP은 `NSFileCoordinator`의 `forUploading` 옵션으로 만든다. Foundation에는 공개된 ZIP 쓰기 API가 없다. macOS에서 `testZipRoundTrip`이 결과를 `/usr/bin/unzip`으로 풀어 확인했다. iOS 실기기에서의 동작은 QA-EXP-07이 확인한다.
 - 묶음은 임시 폴더에서 전부 만든 뒤 공유한다. 한 형식이라도 실패하면 묶음을 공유하지 않고 실패한 형식을 알린다. 개별 형식 공유는 그 형식만 성공하면 된다.
 
 ## 6. 구현 작업

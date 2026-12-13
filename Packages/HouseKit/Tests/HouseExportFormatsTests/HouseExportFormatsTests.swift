@@ -4,6 +4,8 @@ import HouseDomain
 import HouseExportFormats
 import HouseTestFixtures
 
+let exportTolerance = 1e-3
+
 final class HouseExportFormatsTests: XCTestCase {
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -17,7 +19,7 @@ final class HouseExportFormatsTests: XCTestCase {
         .appendingPathComponent("interchange")
         .appendingPathComponent("examples")
 
-    private func oneRoomHouse(overrides: [DoorOverride] = []) -> House {
+    func oneRoomHouse(overrides: [DoorOverride] = []) -> House {
         HouseBuilder.build(
             scene: HouseTestFixtures.OneRoom.scene,
             overrides: overrides,
@@ -25,7 +27,7 @@ final class HouseExportFormatsTests: XCTestCase {
         )
     }
 
-    private func twoRoomsHouse() -> House {
+    func twoRoomsHouse() -> House {
         HouseBuilder.build(
             scene: HouseTestFixtures.TwoRooms.scene,
             overrides: HouseTestFixtures.TwoRooms.overrides,
@@ -162,21 +164,43 @@ final class HouseExportFormatsTests: XCTestCase {
         )
 
         for example in examples {
-            let url = Self.examplesDirectory.appendingPathComponent("\(example.name).house.json")
-            let produced = HouseJSONWriter.write(example.house)
+            for document in exampleDocuments(for: example) {
+                if update {
+                    try document.data.write(to: document.url)
+                    continue
+                }
 
-            if update {
-                try produced.write(to: url)
-                continue
-            }
-
-            let expected = try Data(contentsOf: url)
-            if produced != expected {
-                XCTFail(
-                    "\(example.name).house.json does not match HouseJSONWriter output; rerun with UPDATE_EXAMPLES=1\n"
-                        + firstDifference(produced, expected)
-                )
+                let expected = try Data(contentsOf: document.url)
+                if document.data != expected {
+                    XCTFail(
+                        "\(document.url.lastPathComponent) does not match the writer output; rerun with UPDATE_EXAMPLES=1\n"
+                            + firstDifference(document.data, expected)
+                    )
+                }
             }
         }
     }
+
+    private func exampleDocuments(for example: (name: String, house: House)) -> [(url: URL, data: Data)] {
+        var documents: [(url: URL, data: Data)] = [
+            (
+                Self.examplesDirectory.appendingPathComponent("\(example.name).house.json"),
+                HouseJSONWriter.write(example.house)
+            )
+        ]
+        let plans = example.house.levels.map(FloorPlanProjector.project)
+        for plan in plans {
+            let fileName = plans.count == 1
+                ? "\(example.name).plan.svg"
+                : "\(example.name).level-\(plan.index).plan.svg"
+            documents.append(
+                (
+                    Self.examplesDirectory.appendingPathComponent(fileName),
+                    Data(SVGWriter.write(plan).utf8)
+                )
+            )
+        }
+        return documents
+    }
+
 }
