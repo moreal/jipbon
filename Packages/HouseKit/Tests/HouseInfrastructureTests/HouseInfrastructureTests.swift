@@ -97,6 +97,13 @@ final class HouseInfrastructureTests: XCTestCase {
         XCTAssertLessThan(height, CoreGraphicsPlanRasterizer.longSide)
     }
 
+    func testScaleBarLabelStatesTheWholeBar() {
+        let label = CoreGraphicsPlanRasterizer.scaleBarLabel(1)
+        XCTAssertEqual(label, "whole bar = 1 m")
+        XCTAssertEqual(CoreGraphicsPlanRasterizer.scaleBarLabel(0.5), "whole bar = 0.5 m")
+        XCTAssertEqual(CoreGraphicsPlanRasterizer.scaleBarLabel(2), "whole bar = 2 m")
+    }
+
     private func relativeFiles(in directory: URL) throws -> [String] {
         let enumerator = try XCTUnwrap(
             FileManager.default.enumerator(

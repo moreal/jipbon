@@ -98,6 +98,61 @@ final class HouseApplicationTests: XCTestCase {
         )
     }
 
+    func testReadmeFileListMatchesExportKind() async throws {
+        let root = try makeRoot()
+        defer { remove(root) }
+        let scan = ScanRecordFixture.oneRoom()
+        let useCase = exporter(at: root)
+
+        let data = try await useCase.execute(.data, scanID: scan.summary.id)
+        let dataReadme = try String(
+            contentsOf: data.appending(path: "README.md"),
+            encoding: .utf8
+        )
+        XCTAssertEqual(
+            listedFiles(in: dataReadme),
+            try ExportTestFiles.relativeFiles(in: data),
+            "the README of a data export does not list exactly its files"
+        )
+        XCTAssertFalse(dataReadme.contains("plan.dxf"), "a data export names plan.dxf")
+        XCTAssertFalse(
+            dataReadme.contains("millimet"),
+            "a data export explains a file it does not hold"
+        )
+
+        let archive = try await useCase.execute(.bundle, scanID: scan.summary.id)
+        let unpacked = root.appending(path: "unpacked", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
+        try ExportTestFiles.unzip(archive, into: unpacked)
+        let folder = unpacked.appending(path: scan.summary.name, directoryHint: .isDirectory)
+        let bundleReadme = try String(
+            contentsOf: folder.appending(path: "README.md"),
+            encoding: .utf8
+        )
+        XCTAssertEqual(
+            listedFiles(in: bundleReadme),
+            try ExportTestFiles.relativeFiles(in: folder),
+            "the README of a bundle does not list exactly its files"
+        )
+        XCTAssertTrue(bundleReadme.contains("millimet"), "the bundle README does not explain plan.dxf")
+    }
+
+    /// The file names the README lists under its `## Files` heading.
+    private func listedFiles(in readme: String) -> [String] {
+        let lines = readme.components(separatedBy: "\n")
+        guard let heading = lines.firstIndex(of: "## Files") else { return [] }
+
+        var names: [String] = []
+        for line in lines[(heading + 1)...] {
+            if line.hasPrefix("## ") { break }
+            let parts = line.components(separatedBy: "\u{0060}")
+            if parts.count >= 3, parts[0].hasPrefix("- ") {
+                names.append(parts[1])
+            }
+        }
+        return names.sorted()
+    }
+
     private func exporter(
         at root: URL,
         rasterizer: any PlanRasterizing = StubRasterizer(),

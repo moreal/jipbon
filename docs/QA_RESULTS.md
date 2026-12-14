@@ -54,6 +54,10 @@ Task 7 트리에서 QA-ARCH-01과 QA-ARCH-02를 다시 실행해 통과했다. `
 Task 7의 ZIP 방법은 PLAN.md 5.6의 추정대로 동작했다. `NSFileCoordinator`의 `forUploading` 옵션이 폴더를 ZIP으로 만들고, `testZipRoundTrip`이 `/usr/bin/unzip`으로 풀어 파일 목록과 내용이 같은지 확인한다. 압축 파일 안에 폴더 이름이 한 겹으로 남으므로 받는 쪽에서 폴더 하나로 풀린다.
 
 QA-EXP-07부터 QA-EXP-12까지와 QA-AI-01, QA-AI-02, QA-IX-08은 사람이 Mac이나 기기에서 확인하거나 아직 만들지 않은 참조 리더가 필요하므로 기록하지 않는다. 공유 메뉴를 연결하는 화면 작업도 이번 범위가 아니다.
+| QA-AI-01 | 통과 | 2026-12-13 | 결과 화면 커밋 `3d89168` | Claude Opus 새 에이전트, `house.json`과 `README.md`만 제공 | 질문: 공간 개수, 문 개수, 가장 긴 벽의 길이. 답: 2, 2, 4m. `house.json`과 일치. 판독자가 짚은 설명 부족은 README에 보강함 |
+| QA-AI-02 | 미통과 | 2026-12-14 | 범례 추가 후 작업 트리 | Claude Opus 새 에이전트, `plan.png`만 제공 | 문 개수 2로 일치. 범례 추가 전에는 1로 답했음. 가장 긴 벽은 "방별로 세면 4m, 바깥 변을 하나로 보면 7m"로 답함. `house.json`은 방마다 벽을 나누므로 4m. 이미지에서는 두 벽이 한 직선으로 보여 구분할 수 없음. 케이스 기준을 바꿀지는 사용자 결정 필요 |
+| QA-SCOPE-01 | 통과 | 2026-12-14 | 범례 추가 후 작업 트리 | `scripts/check-architecture.sh` | 문서 형식 선언, `fileImporter`, `onOpenURL`, 내보내기 형식 디코더 없음. `fileImporter`를 일부러 넣으면 exit 1 |
+| QA-FREE-01 | 자동 부분만 통과 | 2026-12-14 | 범례 추가 후 작업 트리 | `scripts/check-architecture.sh` | StoreKit import와 네트워크 호출 없음. `import StoreKit`을 일부러 넣으면 exit 1. 비행기 모드 실기기 확인은 남음 |
 
 ## 시뮬레이터 사전 확인
 
@@ -66,3 +70,5 @@ QA-EXP-07부터 QA-EXP-12까지와 QA-AI-01, QA-AI-02, QA-IX-08은 사람이 Mac
 | QA-STORE-05 | 목록에 이름, 날짜, 방 개수, 부분 결과 표시가 나온다. 기록을 다시 열면 평면도가 같다 |
 | QA-EXP-12 | `평면도` 공유가 `plan.svg`, `plan.dxf`, `plan.png`만 담은 폴더를 공유 시트에 올린다. SVG와 DXF에 지정한 문의 원호가 있고 DXF 좌표는 밀리미터다. PNG에 축척 막대가 있다 |
 | QA-EXP-05 | 샘플 기록은 USDZ를 만들 수 없다. `전체 묶음`은 "USDZ 형식을 만들지 못했습니다. 아무 파일도 공유하지 않았습니다."를 보여 주고 공유 시트를 띄우지 않는다 |
+| QA-EXP-11 | `plan.dxf`를 ezdxf로 읽었다. 오류 없이 열리고 레이어 WALL, DOOR, WINDOW, OPENING이 있다. 벽 조각 길이가 밀리미터 단위이고 `house.json`의 벽 길이와 맞는다. CAD 프로그램으로 여는 확인은 남음 |
+| QA-EXP-10 | `plan.png`에 범례와 `whole bar = 2 m` 축척 막대가 있고 앱 평면도와 같은 모양이다 |

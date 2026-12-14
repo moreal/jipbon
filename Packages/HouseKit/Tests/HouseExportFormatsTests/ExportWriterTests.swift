@@ -65,11 +65,20 @@ extension HouseExportFormatsTests {
             .split(separator: " ")
             .compactMap { Double($0) }
         XCTAssertEqual(viewBox.count, 4)
-        let margin = (viewBox[2] - plan.bounds.width) / 2
+        let margin = SVGWriter.margin
+        let legendWidth = SVGWriter.legendWidth(for: plan.bounds)
         XCTAssertGreaterThan(margin, 0)
-        XCTAssertEqual(viewBox[2], plan.bounds.width + 2 * margin, accuracy: exportTolerance)
+        XCTAssertEqual(
+            viewBox[2],
+            plan.bounds.width + 2 * margin + legendWidth,
+            accuracy: exportTolerance
+        )
         XCTAssertEqual(viewBox[3], plan.bounds.height + 2 * margin, accuracy: exportTolerance)
-        XCTAssertEqual(viewBox[0], plan.bounds.min.x - margin, accuracy: exportTolerance)
+        XCTAssertEqual(
+            viewBox[0],
+            plan.bounds.min.x - margin - legendWidth,
+            accuracy: exportTolerance
+        )
         XCTAssertEqual(viewBox[1], -plan.bounds.max.y - margin, accuracy: exportTolerance)
     }
 
@@ -203,17 +212,24 @@ extension HouseExportFormatsTests {
         XCTAssertEqual(doorLines.count, 2)
         XCTAssertEqual(readme.components(separatedBy: "swing unknown").count - 1, 2)
 
-        let longest = try XCTUnwrap(
-            readme.components(separatedBy: "\n").first { $0.hasPrefix("- Longest wall: ") }
-        )
-        let words = longest.components(separatedBy: " ")
-        let longestID = try XCTUnwrap(UUID(uuidString: try XCTUnwrap(words.dropFirst(3).first)))
-        let longestLength = try XCTUnwrap(words.compactMap { Double($0) }.first)
-        XCTAssertEqual(longestLength, 4.2, accuracy: exportTolerance)
         let longestWalls = level.walls.filter {
-            abs(hypot($0.end.x - $0.start.x, $0.end.y - $0.start.y) - longestLength) < exportTolerance
+            abs(hypot($0.end.x - $0.start.x, $0.end.y - $0.start.y) - 4.2) <= exportTolerance
         }
-        XCTAssertTrue(longestWalls.contains { $0.id == longestID })
+        XCTAssertEqual(longestWalls.count, 2, "the fixture has two walls of 4.2 m")
+        let longestLine = try XCTUnwrap(
+            readme.components(separatedBy: "\n").first { $0.hasPrefix("- Longest wall") }
+        )
+        XCTAssertTrue(longestLine.contains("tie"), "two walls of 4.2 m are reported as one")
+        XCTAssertTrue(longestLine.contains("4.2 m"))
+        for wall in longestWalls {
+            XCTAssertTrue(longestLine.contains(wall.id.uuidString), "the tie leaves out \(wall.id)")
+        }
+        for wall in level.walls where abs(hypot(
+            wall.end.x - wall.start.x,
+            wall.end.y - wall.start.y
+        ) - 4.2) > exportTolerance {
+            XCTAssertFalse(longestLine.contains(wall.id.uuidString), "a shorter wall is named as longest")
+        }
 
         XCTAssertTrue(readme.contains(HouseJSONWriter.format))
         XCTAssertTrue(readme.contains("millimet"))
@@ -300,6 +316,242 @@ extension HouseExportFormatsTests {
                 && openingMiddle.height > (heights.min() ?? 0) - exportTolerance
                 && openingMiddle.height < (heights.max() ?? 0) + exportTolerance
             XCTAssertFalse(inside, "a wall face covers the door opening")
+        }
+    }
+
+    func testDetachedDoorStyleDiffersFromAttachedDoorGap() throws {
+        let plan = try oneRoomPlan()
+        let svg = SVGWriter.write(plan)
+        let rules = styleRules(in: svg)
+
+        let attached = try XCTUnwrap(rules[".door"], "the style has no rule for the attached door gap")
+        let detachedSelector = try XCTUnwrap(
+            rules.keys.first { $0.contains("data-detached") },
+            "the no-wall door has no rule of its own"
+        )
+        let detached = try XCTUnwrap(rules[detachedSelector])
+
+        XCTAssertNotEqual(
+            detached["stroke"],
+            attached["stroke"],
+            "the no-wall door keeps the colour of the attached door gap"
+        )
+        XCTAssertNotEqual(
+            detached["stroke-dasharray"],
+            attached["stroke-dasharray"],
+            "the no-wall door keeps the dash pattern of the attached door gap"
+        )
+
+        for other in [".wall", ".window", ".passage", ".door-leaf", ".door-swing"] {
+            let rule = try XCTUnwrap(rules[other], "the style has no rule for \(other)")
+            let sameLook = rule["stroke"] == detached["stroke"]
+                && rule["stroke-dasharray"] == detached["stroke-dasharray"]
+            XCTAssertFalse(sameLook, "\(other) looks like the no-wall door")
+        }
+
+        let ticks = SVGText.elements(in: svg, named: "line", class: "door-tick")
+        XCTAssertEqual(ticks.count, 2, "the no-wall door span ends without a tick")
+        let tick = try XCTUnwrap(rules[".door-tick"], "the style has no rule for the end ticks")
+        XCTAssertEqual(tick["stroke"], detached["stroke"])
+
+        let doors = SVGText.elements(in: svg, named: "line", class: "door")
+        XCTAssertEqual(doors.count, 2)
+        XCTAssertEqual(doors.filter { $0.text("data-detached") == "true" }.count, 1)
+    }
+
+    func testLegendListsOnlyPresentKinds() throws {
+        let plan = try oneRoomPlan()
+        let svg = SVGWriter.write(plan)
+
+        let body = try XCTUnwrap(legendBody(in: svg), "the SVG has no legend group")
+        XCTAssertFalse(body.isEmpty)
+        XCTAssertEqual(legendLabels(in: svg), ["Wall", "Door", "Door (no wall found)", "Window"])
+        XCTAssertEqual(
+            legendSamples(in: svg).count,
+            legendLabels(in: svg).count,
+            "a legend label has no sample of its own"
+        )
+        for sample in legendSamples(in: svg) {
+            let x1 = try XCTUnwrap(sample.number("x1"))
+            let x2 = try XCTUnwrap(sample.number("x2"))
+            XCTAssertLessThan(
+                max(x1, x2),
+                plan.bounds.min.x,
+                "a legend sample sits inside the plan bounds"
+            )
+        }
+
+        var withPassage = plan
+        withPassage.passages = [
+            FloorPlanModel.Opening(
+                id: try XCTUnwrap(UUID(uuidString: "B0000000-0000-4000-8000-0000000000FF")),
+                start: Point2(x: 0.5, y: 3.1),
+                end: Point2(x: 1.5, y: 3.1)
+            )
+        ]
+        XCTAssertEqual(
+            legendLabels(in: SVGWriter.write(withPassage)),
+            ["Wall", "Door", "Door (no wall found)", "Window", "Opening"]
+        )
+
+        var attachedOnly = plan
+        attachedOnly.doors = plan.doors.filter { !$0.isDetached }
+        XCTAssertEqual(legendLabels(in: SVGWriter.write(attachedOnly)), ["Wall", "Door", "Window"])
+
+        var wallsOnly = plan
+        wallsOnly.doors = []
+        wallsOnly.windows = []
+        wallsOnly.passages = []
+        XCTAssertEqual(legendLabels(in: SVGWriter.write(wallsOnly)), ["Wall"])
+    }
+
+    func testReadmeNamesTiedLongestWalls() throws {
+        let house = twoRoomsHouse()
+        let walls = house.levels.flatMap(\.walls)
+        func length(_ wall: House.Wall) -> Double {
+            hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)
+        }
+        let longest = try XCTUnwrap(walls.map(length).max())
+        let tied = walls.filter { abs(length($0) - longest) <= exportTolerance }
+        XCTAssertEqual(tied.count, 2, "the fixture no longer has two longest walls")
+        let tiedIDs = Set(tied.map(\.id))
+
+        let readme = ReadmeWriter.write(
+            house,
+            files: ["house.json", "README.md"].map { ExportFile.described(named: $0) }
+        )
+        let line = try XCTUnwrap(
+            readme.components(separatedBy: "\n").first { $0.contains("Longest wall") },
+            "the README says nothing about the longest wall"
+        )
+        XCTAssertTrue(line.contains("tie"), "the README names one of two equal walls")
+        XCTAssertTrue(line.contains("2 walls"))
+        for wall in tied {
+            XCTAssertTrue(line.contains(wall.id.uuidString), "the tie leaves out \(wall.id)")
+        }
+        for wall in walls where !tiedIDs.contains(wall.id) {
+            XCTAssertFalse(line.contains(wall.id.uuidString), "a shorter wall is named as longest")
+        }
+
+        let single = House(
+            id: try XCTUnwrap(UUID(uuidString: "77777777-7777-4777-8777-777777777777")),
+            name: "Single",
+            createdAt: Date(timeIntervalSince1970: 0),
+            levels: [
+                House.Level(
+                    id: "level-0",
+                    index: 0,
+                    walls: [
+                        House.Wall(
+                            id: try XCTUnwrap(UUID(uuidString: "66666666-6666-4666-8666-666666666666")),
+                            start: Point2(x: 0, y: 0),
+                            end: Point2(x: 5, y: 0),
+                            baseElevation: 0,
+                            height: 2.4,
+                            confidence: .low
+                        ),
+                        House.Wall(
+                            id: try XCTUnwrap(UUID(uuidString: "55555555-5555-4555-8555-555555555555")),
+                            start: Point2(x: 0, y: 0),
+                            end: Point2(x: 0, y: 2),
+                            baseElevation: 0,
+                            height: 2.4,
+                            confidence: .low
+                        ),
+                    ],
+                    openings: [],
+                    floors: [],
+                    spaces: [],
+                    objects: []
+                )
+            ]
+        )
+        let singleReadme = ReadmeWriter.write(
+            single,
+            files: ["house.json", "README.md"].map { ExportFile.described(named: $0) }
+        )
+        let singleLine = try XCTUnwrap(
+            singleReadme.components(separatedBy: "\n")
+                .first { $0.hasPrefix("- Longest wall: ") },
+            "one longest wall is not named"
+        )
+        XCTAssertTrue(singleLine.contains("66666666-6666-4666-8666-666666666666"))
+        XCTAssertFalse(singleLine.contains("tie"))
+    }
+
+    func testReadmeExplainsOpeningFieldsAndWalls() throws {
+        let house = oneRoomHouse()
+        let readme = ReadmeWriter.write(
+            house,
+            files: ["house.json", "README.md"].map { ExportFile.described(named: $0) }
+        )
+
+        for needle in [
+            "\(tick)side\(tick)",
+            "\(tick)source\(tick)",
+            "(-dy, dx)",
+            "\(tick)wallId\(tick): null",
+            "\(tick)offset\(tick): null",
+            "\(tick)scannedOpen\(tick)",
+            "\(tick)opening\(tick)",
+            "center point",
+            "collinear",
+        ] {
+            XCTAssertTrue(readme.contains(needle), "the README does not explain \(needle)")
+        }
+    }
+
+    private var tick: String { "\u{0060}" }
+
+    private func styleRules(in svg: String) -> [String: [String: String]] {
+        guard
+            let start = svg.range(of: "<style>"),
+            let end = svg.range(of: "</style>", range: start.upperBound..<svg.endIndex)
+        else { return [:] }
+
+        var rules: [String: [String: String]] = [:]
+        for line in svg[start.upperBound..<end.lowerBound].components(separatedBy: "\n") {
+            guard let brace = line.firstIndex(of: "{"), line.hasSuffix("}") else { continue }
+            let selector = line[line.startIndex..<brace].trimmingCharacters(in: .whitespaces)
+            let body = line[line.index(after: brace)..<line.index(before: line.endIndex)]
+            var declarations: [String: String] = [:]
+            for declaration in body.components(separatedBy: ";") {
+                let parts = declaration.components(separatedBy: ":")
+                guard parts.count >= 2 else { continue }
+                let property = parts[0].trimmingCharacters(in: .whitespaces)
+                let value = parts.dropFirst().joined(separator: ":").trimmingCharacters(in: .whitespaces)
+                guard !property.isEmpty, !value.isEmpty else { continue }
+                declarations[property] = value
+            }
+            guard !selector.isEmpty, !declarations.isEmpty else { continue }
+            rules[selector] = declarations
+        }
+        return rules
+    }
+
+    private func legendBody(in svg: String) -> String? {
+        guard
+            let opening = svg.range(of: "<g id=\"legend\">"),
+            let closing = svg.range(of: "</g>", range: opening.upperBound..<svg.endIndex)
+        else { return nil }
+        return String(svg[opening.upperBound..<closing.lowerBound])
+    }
+
+    private func legendLabels(in svg: String) -> [String] {
+        guard let body = legendBody(in: svg) else { return [] }
+        var labels: [String] = []
+        for line in body.components(separatedBy: "\n") where line.contains("class=\"legend-label\"") {
+            guard let open = line.range(of: ">"), let close = line.range(of: "</text>") else { continue }
+            labels.append(String(line[open.upperBound..<close.lowerBound]))
+        }
+        return labels
+    }
+
+    private func legendSamples(in svg: String) -> [SVGElement] {
+        guard let body = legendBody(in: svg) else { return [] }
+        return SVGText.elements(in: body).filter { element in
+            guard element.name == "line", let name = element.text("class") else { return false }
+            return name.hasPrefix("legend-") && !name.hasSuffix("-tick")
         }
     }
 

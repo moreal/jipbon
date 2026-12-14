@@ -1,0 +1,41 @@
+import Foundation
+import HouseDomain
+
+/// The legend of a plan drawing: one sample and one short English label per symbol the drawing
+/// uses. Every plan draws walls, so Wall is always listed.
+public enum PlanLegend {
+    public enum Kind: String, Sendable, CaseIterable {
+        case wall
+        case door
+        case detachedDoor
+        case window
+        case passage
+    }
+
+    public struct Item: Sendable, Equatable {
+        public var kind: Kind
+        public var label: String
+
+        public init(kind: Kind, label: String) {
+            self.kind = kind
+            self.label = label
+        }
+    }
+
+    public static func items(for plan: FloorPlanModel) -> [Item] {
+        var items = [Item(kind: .wall, label: "Wall")]
+        if plan.doors.contains(where: { !$0.isDetached }) {
+            items.append(Item(kind: .door, label: "Door"))
+        }
+        if plan.doors.contains(where: \.isDetached) {
+            items.append(Item(kind: .detachedDoor, label: "Door (no wall found)"))
+        }
+        if !plan.windows.isEmpty {
+            items.append(Item(kind: .window, label: "Window"))
+        }
+        if !plan.passages.isEmpty {
+            items.append(Item(kind: .passage, label: "Opening"))
+        }
+        return items
+    }
+}

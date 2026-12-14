@@ -1,19 +1,35 @@
 import Foundation
 import HouseDomain
 
-/// Writes one level of a house as an SVG drawing. All geometry sits inside a group that flips the
-/// y axis, so every coordinate inside it is a plan coordinate in meters.
+/// Writes one level of a house as an SVG drawing. All plan geometry sits inside a group that flips
+/// the y axis, so every coordinate inside it is a plan coordinate in meters. The legend sits
+/// outside that group, left of the plan, in view coordinates.
 public enum SVGWriter {
     /// Empty space in meters around the drawing, so no line sits on the edge of the view box.
     public static let margin = 0.25
+    /// The width in meters the legend column takes, left of the plan. It grows with the plan, so
+    /// the labels stay readable in a large drawing.
+    public static func legendWidth(for bounds: FloorPlanModel.Bounds) -> Double {
+        max(minimumLegendWidth, bounds.width * 0.3)
+    }
+
+    private static let minimumLegendWidth = 2.2
+    private static let detachedTick = 0.06
 
     public static func write(_ plan: FloorPlanModel) -> String {
         let bounds = plan.bounds
+        let items = PlanLegend.items(for: plan)
+
+        let legendWidth = legendWidth(for: bounds)
+        let left = bounds.min.x - margin - legendWidth
+        let top = -bounds.max.y - margin
+        let planBottom = -bounds.min.y + margin
+        let legendBottom = top + legendMetrics(legendWidth).row * Double(items.count + 1) + margin
         let box = [
-            bounds.min.x - margin,
-            -bounds.max.y - margin,
-            bounds.width + 2 * margin,
-            bounds.height + 2 * margin,
+            left,
+            top,
+            bounds.width + 2 * margin + legendWidth,
+            max(planBottom, legendBottom) - top,
         ].map { NumberText.text($0) }.joined(separator: " ")
 
         var output = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"\(box)\">\n"
@@ -43,12 +59,18 @@ public enum SVGWriter {
                 to: door.end,
                 extra: detached
             )
+            if door.isDetached {
+                output += tick(from: door.start, to: door.end, at: door.start, className: "door-tick")
+                output += tick(from: door.start, to: door.end, at: door.end, className: "door-tick")
+            }
             guard let swing = door.swing else { continue }
             output += line(className: "door-leaf", id: door.id, from: swing.hinge, to: swing.leafEnd)
             output += arcPath(of: swing, id: door.id)
         }
 
-        output += "</g>\n</svg>\n"
+        output += "</g>\n"
+        output += legend(items, left: left, top: top, width: legendWidth)
+        output += "</svg>\n"
         return output
     }
 
@@ -61,20 +83,146 @@ public enum SVGWriter {
         ".door { stroke: #222222; stroke-width: 0.02; stroke-dasharray: 0.05 0.05; }",
         ".door-leaf { stroke: #c2410c; stroke-width: 0.02; }",
         ".door-swing { stroke: #c2410c; stroke-width: 0.01; }",
+        ".door[data-detached=\"true\"] { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }",
+        ".door-tick { stroke: #c62828; stroke-width: 0.02; }",
+        ".legend-title { fill: #333333; }",
+        ".legend-label { fill: #333333; }",
+        ".legend-wall { stroke: #222222; stroke-width: 0.02; }",
+        ".legend-door { stroke: #222222; stroke-width: 0.02; stroke-dasharray: 0.05 0.05; }",
+        ".legend-door-detached { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }",
+        ".legend-door-tick { stroke: #c62828; stroke-width: 0.02; }",
+        ".legend-window { stroke: #1f6feb; stroke-width: 0.02; }",
+        ".legend-passage { stroke: #909090; stroke-width: 0.02; stroke-dasharray: 0.08 0.06; }",
         "</style>",
     ].joined(separator: "\n") + "\n"
 
     private static func line(
         className: String,
-        id: UUID,
+        id: UUID?,
         from start: Point2,
         to end: Point2,
         extra: String = ""
     ) -> String {
+        let identity = id.map { " data-id=\"\($0.uuidString)\"" } ?? ""
         let values = [start.x, start.y, end.x, end.y].map { NumberText.text($0) }
-        return "  <line class=\"\(className)\" data-id=\"\(id.uuidString)\"\(extra)"
+        return "  <line class=\"\(className)\"\(identity)\(extra)"
             + " x1=\"\(values[0])\" y1=\"\(values[1])\""
             + " x2=\"\(values[2])\" y2=\"\(values[3])\"/>\n"
+    }
+
+    private static func tick(
+        from start: Point2,
+        to end: Point2,
+        at point: Point2,
+        className: String
+    ) -> String {
+        let length = hypot(end.x - start.x, end.y - start.y)
+        guard length > 0 else { return "" }
+        let normal = Point2(x: -(end.y - start.y) / length, y: (end.x - start.x) / length)
+        return line(
+            className: className,
+            id: nil,
+            from: Point2(
+                x: point.x + normal.x * detachedTick,
+                y: point.y + normal.y * detachedTick
+            ),
+            to: Point2(
+                x: point.x - normal.x * detachedTick,
+                y: point.y - normal.y * detachedTick
+            )
+        )
+    }
+
+    /// The legend, in view coordinates, so no line of it can be read as plan geometry.
+    private static func legend(
+        _ items: [PlanLegend.Item],
+        left: Double,
+        top: Double,
+        width: Double
+    ) -> String {
+        let metrics = legendMetrics(width)
+        let sampleStart = left + metrics.inset
+        let sampleEnd = sampleStart + metrics.sample
+        let labelX = sampleEnd + metrics.inset
+
+        var output = "<g id=\"legend\">\n"
+        var rowY = top + metrics.row / 2
+        output += text(
+            className: "legend-title",
+            at: Point2(x: sampleStart, y: rowY + metrics.font * 0.35),
+            size: metrics.font * 1.15,
+            "Legend"
+        )
+        for item in items {
+            rowY += metrics.row
+            output += line(
+                className: sampleClass(for: item.kind),
+                id: nil,
+                from: Point2(x: sampleStart, y: rowY),
+                to: Point2(x: sampleEnd, y: rowY)
+            )
+            if item.kind == .detachedDoor {
+                for endX in [sampleStart, sampleEnd] {
+                    output += tick(
+                        from: Point2(x: sampleStart, y: rowY),
+                        to: Point2(x: sampleEnd, y: rowY),
+                        at: Point2(x: endX, y: rowY),
+                        className: "legend-door-tick"
+                    )
+                }
+            }
+            output += text(
+                className: "legend-label",
+                at: Point2(x: labelX, y: rowY + metrics.font * 0.35),
+                size: metrics.font,
+                item.label
+            )
+        }
+        output += "</g>\n"
+        return output
+    }
+
+    private struct LegendMetrics {
+        var inset: Double
+        var sample: Double
+        var row: Double
+        var font: Double
+    }
+
+    private static func legendMetrics(_ width: Double) -> LegendMetrics {
+        LegendMetrics(
+            inset: width * 0.068,
+            sample: width * 0.155,
+            row: width * 0.145,
+            font: width * 0.064
+        )
+    }
+
+    private static func sampleClass(for kind: PlanLegend.Kind) -> String {
+        switch kind {
+        case .wall:
+            return "legend-wall"
+        case .door:
+            return "legend-door"
+        case .detachedDoor:
+            return "legend-door-detached"
+        case .window:
+            return "legend-window"
+        case .passage:
+            return "legend-passage"
+        }
+    }
+
+    private static func text(
+        className: String,
+        at position: Point2,
+        size: Double,
+        _ body: String
+    ) -> String {
+        "  <text class=\"\(className)\" x=\"\(NumberText.text(position.x))\""
+            + " y=\"\(NumberText.text(position.y))\""
+            + " font-size=\"\(NumberText.text(size))\" font-family=\"sans-serif\">"
+            + "\(body)</text>\n"
     }
 
     private static func arcPath(of swing: FloorPlanModel.Swing, id: UUID) -> String {
@@ -95,4 +243,3 @@ public enum SVGWriter {
         )
     }
 }
-

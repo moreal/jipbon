@@ -6,14 +6,19 @@ import ImageIO
 
 import HouseApplication
 import HouseDomain
+import HouseExportFormats
 
-/// Draws one floor plan as a white PNG with the symbols the SVG writer uses and a scale bar. No
-/// UIKit and no AppKit, so the same code runs on both platforms.
+/// Draws one floor plan as a white PNG with the symbols the SVG writer uses, a scale bar and a
+/// legend. No UIKit and no AppKit, so the same code runs on both platforms.
 public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
     /// The pixel length of the longer side of the image.
     public static let longSide = 2048
     /// Empty space in meters around the drawing.
     public static let marginMeters = 0.5
+    /// The share of the image width kept free for the legend, left of the plan.
+    public static let legendWidthFraction = 0.24
+    /// Half the length of the tick drawn across each end of a door span that has no wall.
+    public static let tickHalfLength = 0.06
 
     public init() {}
 
@@ -41,16 +46,26 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
 
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        context.translateBy(
-            x: (Self.marginMeters - bounds.min.x) * scale,
-            y: (Self.marginMeters - bounds.min.y) * scale
+
+        let legendBand = Double(width) * Self.legendWidthFraction
+        let planScale = min(
+            (Double(width) - legendBand) / max(spanX, 0.001),
+            Double(height) / max(spanY, 0.001)
         )
-        context.scaleBy(x: scale, y: scale)
+        context.saveGState()
+        context.translateBy(
+            x: legendBand + (Self.marginMeters - bounds.min.x) * planScale,
+            y: (Double(height) - spanY * planScale) / 2
+                + (Self.marginMeters - bounds.min.y) * planScale
+        )
+        context.scaleBy(x: planScale, y: planScale)
         context.setLineCap(.round)
         context.setLineJoin(.round)
 
         drawPlan(plan, in: context)
         drawScaleBar(in: context, bounds: bounds)
+        context.restoreGState()
+        drawLegend(plan, in: context, band: legendBand, height: Double(height))
 
         guard let image = context.makeImage() else {
             throw PlanRasterizerError.imageUnavailable
@@ -95,10 +110,20 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         }
         context.setLineDash(phase: 0, lengths: [])
 
-        context.setStrokeColor(dark)
-        context.setLineDash(phase: 0, lengths: [0.05, 0.05])
         for door in plan.doors {
+            if door.isDetached {
+                context.setStrokeColor(Self.detachedColor)
+                context.setLineDash(phase: 0, lengths: [0.04, 0.03])
+            } else {
+                context.setStrokeColor(dark)
+                context.setLineDash(phase: 0, lengths: [0.05, 0.05])
+            }
             stroke(from: door.start, to: door.end, in: context)
+            guard door.isDetached else { continue }
+            context.setLineDash(phase: 0, lengths: [])
+            for end in [door.start, door.end] {
+                drawTick(from: door.start, to: door.end, at: end, in: context)
+            }
         }
         context.setLineDash(phase: 0, lengths: [])
 
@@ -142,9 +167,12 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
             in: context
         )
 
+        let label = Self.scaleBarLabel(length)
+        let labelWidth = self.labelWidth(label, size: labelHeight)
         drawLabel(
-            lengthLabel(length),
-            at: Point2(x: start.x, y: start.y + tick / 2),
+            label,
+            at: Point2(x: start.x + (length - labelWidth) / 2, y: start.y + tick / 2 + 0.02),
+            size: labelHeight,
             in: context
         )
     }
@@ -156,8 +184,31 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         context.strokePath()
     }
 
-    private func drawLabel(_ text: String, at point: Point2, in context: CGContext) {
-        let font = CTFontCreateWithName("Helvetica" as CFString, labelHeight, nil)
+    /// The tick across one end of a span, so a door that lies in no wall reads as a marked span.
+    private func drawTick(from start: Point2, to end: Point2, at point: Point2, in context: CGContext) {
+        let length = hypot(end.x - start.x, end.y - start.y)
+        guard length > 0 else { return }
+        let normal = Point2(x: -(end.y - start.y) / length, y: (end.x - start.x) / length)
+        stroke(
+            from: Point2(
+                x: point.x + normal.x * Self.tickHalfLength,
+                y: point.y + normal.y * Self.tickHalfLength
+            ),
+            to: Point2(
+                x: point.x - normal.x * Self.tickHalfLength,
+                y: point.y - normal.y * Self.tickHalfLength
+            ),
+            in: context
+        )
+    }
+
+    private func drawLabel(
+        _ text: String,
+        at point: Point2,
+        size: Double,
+        in context: CGContext
+    ) {
+        let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
         let attributes: [CFString: Any] = [
             kCTFontAttributeName: font,
             kCTForegroundColorAttributeName: CGColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1),
@@ -175,6 +226,26 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
     }
 
+    private func labelWidth(_ text: String, size: Double) -> Double {
+        let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let attributes: [CFString: Any] = [kCTFontAttributeName: font]
+        guard
+            let attributed = CFAttributedStringCreate(
+                nil,
+                text as CFString,
+                attributes as CFDictionary
+            )
+        else {
+            return 0
+        }
+        return CTLineGetTypographicBounds(
+            CTLineCreateWithAttributedString(attributed),
+            nil,
+            nil,
+            nil
+        )
+    }
+
     private func scaleBarLength(for span: Double) -> Double {
         let target = max(span, 0) * 0.4
         var chosen = 0.0
@@ -184,7 +255,12 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         return chosen
     }
 
-    private func lengthLabel(_ meters: Double) -> String {
+    /// The caption of the scale bar, worded so the whole bar reads as the stated length.
+    public static func scaleBarLabel(_ meters: Double) -> String {
+        "whole bar = " + lengthText(meters)
+    }
+
+    private static func lengthText(_ meters: Double) -> String {
         var text = String(format: "%.2f", locale: nil, meters)
         while text.hasSuffix("0") {
             text.removeLast()
@@ -193,6 +269,92 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
             text.removeLast()
         }
         return text + " m"
+    }
+
+    /// The legend, drawn left of the plan in image pixels, so it can never cover the plan.
+    private func drawLegend(
+        _ plan: FloorPlanModel,
+        in context: CGContext,
+        band: Double,
+        height: Double
+    ) {
+        let items = PlanLegend.items(for: plan)
+        let rows = Double(items.count + 1)
+        let left = band * 0.08
+        let availableWidth = band * 0.84
+        let availableHeight = height * 0.94
+        let size = min(band / 18, availableHeight / (1.9 * rows))
+        let titleSize = size * 1.15
+        let rowHeight = size * 1.9
+        let sampleLength = min(availableWidth * 0.32, size * 3.4)
+        var rowTop = height - (height - rowHeight * rows) / 2
+
+        context.setLineWidth(max(1.5, size * 0.12))
+        context.setLineCap(.round)
+        drawLabel(
+            "Legend",
+            at: Point2(x: left, y: rowTop - rowHeight / 2 - titleSize / 3),
+            size: titleSize,
+            in: context
+        )
+
+        for item in items {
+            rowTop -= rowHeight
+            let middle = rowTop - rowHeight / 2
+            context.setStrokeColor(color(for: item.kind))
+            context.setLineDash(phase: 0, lengths: dash(for: item.kind, size: size))
+            context.beginPath()
+            context.move(to: CGPoint(x: left, y: middle))
+            context.addLine(to: CGPoint(x: left + sampleLength, y: middle))
+            context.strokePath()
+            context.setLineDash(phase: 0, lengths: [])
+
+            if item.kind == .detachedDoor {
+                for tickX in [left, left + sampleLength] {
+                    context.beginPath()
+                    context.move(to: CGPoint(x: tickX, y: middle - size * 0.4))
+                    context.addLine(to: CGPoint(x: tickX, y: middle + size * 0.4))
+                    context.strokePath()
+                }
+            }
+
+            drawLabel(
+                item.label,
+                at: Point2(x: left + sampleLength + size * 0.6, y: middle - size / 3),
+                size: size,
+                in: context
+            )
+        }
+    }
+
+    private func color(for kind: PlanLegend.Kind) -> CGColor {
+        switch kind {
+        case .wall, .door:
+            return CGColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1)
+        case .detachedDoor:
+            return Self.detachedColor
+        case .window:
+            return CGColor(red: 0.12, green: 0.44, blue: 0.92, alpha: 1)
+        case .passage:
+            return CGColor(red: 0.56, green: 0.56, blue: 0.56, alpha: 1)
+        }
+    }
+
+    private func dash(for kind: PlanLegend.Kind, size: Double) -> [CGFloat] {
+        switch kind {
+        case .door:
+            return [CGFloat(size * 0.18), CGFloat(size * 0.18)]
+        case .detachedDoor:
+            return [CGFloat(size * 0.14), CGFloat(size * 0.11)]
+        case .passage:
+            return [CGFloat(size * 0.28), CGFloat(size * 0.2)]
+        case .wall, .window:
+            return []
+        }
+    }
+
+    private static var detachedColor: CGColor {
+        CGColor(red: 0.776, green: 0.157, blue: 0.157, alpha: 1)
     }
 
     private var lineWidth: Double { 0.02 }
@@ -205,4 +367,3 @@ public enum PlanRasterizerError: Error, Equatable {
     case encodingFailed
 }
 #endif
-

@@ -21,11 +21,11 @@ public struct ExportFile: Sendable, Equatable {
         case "house.json":
             return "The whole structure as house-interchange JSON. Everything else is derived from it."
         case "plan.svg":
-            return "The floor plan as a vector drawing, in meters."
+            return "The floor plan as a vector drawing, in meters, with a legend."
         case "plan.dxf":
             return "The floor plan for CAD programs, in millimeters."
         case "plan.png":
-            return "The floor plan as an image with a scale bar."
+            return "The floor plan as an image with a scale bar and a legend."
         case "model.usdz":
             return "The scanned model for Apple devices."
         case "model.obj":
@@ -42,13 +42,13 @@ public struct ExportFile: Sendable, Equatable {
         }
         if name.hasPrefix("plan-level-") {
             if name.hasSuffix(".svg") {
-                return "The floor plan of one level as a vector drawing, in meters."
+                return "The floor plan of one level as a vector drawing, in meters, with a legend."
             }
             if name.hasSuffix(".dxf") {
                 return "The floor plan of one level for CAD programs, in millimeters."
             }
             if name.hasSuffix(".png") {
-                return "The floor plan of one level as an image with a scale bar."
+                return "The floor plan of one level as an image with a scale bar and a legend."
             }
         }
         return ""
@@ -65,7 +65,6 @@ public enum ReadmeWriter {
         let openings = house.levels.flatMap(\.openings)
         let doors = openings.filter { $0.kind == .door }
         let size = planSize(of: house)
-        let longest = walls.max { length(of: $0) < length(of: $1) }
 
         var lines: [String] = [
             "# \(house.name)",
@@ -81,18 +80,11 @@ public enum ReadmeWriter {
                 ? "- \(tick)\(file.name)\(tick)"
                 : "- \(tick)\(file.name)\(tick): \(file.note)"
         }
+        lines.append("")
+        lines.append("## How to read house.json")
+        lines.append("")
+        lines += readingNotes(files: files)
         lines += [
-            "",
-            "## How to read house.json",
-            "",
-            "- It follows \(HouseJSONWriter.format) \(HouseJSONWriter.version).",
-            "- Lengths are meters and angles are radians, and \(HouseJSONWriter.up) is up.",
-            "- The floor plan is the x-y plane seen from above: x grows to the right and y grows"
-                + " away from the viewer.",
-            "- Numbers are rounded to at most four decimals, and the order of JSON keys carries no"
-                + " meaning.",
-            "- \(tick)plan.dxf\(tick) uses millimeters, so four meters is 4000 units there.",
-            "- Walls carry no thickness: any thickness in a drawing is a rendering choice.",
             "",
             "## Summary",
             "",
@@ -105,13 +97,64 @@ public enum ReadmeWriter {
             "- Objects: \(house.levels.flatMap(\.objects).count)",
             "- Plan size: \(meter(size.width)) by \(meter(size.height))",
         ]
-        if let longest {
-            lines.append("- Longest wall: \(longest.id.uuidString) at \(meter(length(of: longest)))")
-        }
+        lines.append(longestWallLine(of: walls))
         lines += ["", "## Doors", ""]
         lines += doors.isEmpty ? ["No door was recognized."] : doors.map(doorLine)
         return lines.joined(separator: "\n") + "\n"
     }
+
+    private static func readingNotes(files: [ExportFile]) -> [String] {
+        var notes = [
+            "- It follows \(HouseJSONWriter.format) \(HouseJSONWriter.version).",
+            "- Lengths are meters and angles are radians, and \(HouseJSONWriter.up) is up.",
+            "- The floor plan is the x-y plane seen from above: x grows to the right and y grows"
+                + " away from the viewer.",
+            "- Numbers are rounded to at most four decimals, and the order of JSON keys carries no"
+                + " meaning.",
+        ]
+        if files.contains(where: { $0.name.hasSuffix(".dxf") }) {
+            notes.append(
+                "- \(tick)plan.dxf\(tick) uses millimeters, so four meters is 4000 units there."
+            )
+        }
+        notes += [
+            "- Walls carry no thickness: any thickness in a drawing is a rendering choice.",
+            "- Every wall is one segment that one room reported, so two collinear walls of"
+                + " neighbouring rooms stay two walls with two ids and two lengths.",
+            "- A space carries a center point and no boundary: version 1.0 stores no room outline,"
+                + " so the walls around a room are in \(tick)walls\(tick) like every other wall.",
+            "- \(tick)wallId\(tick): null means the scanner found no wall for that opening, and"
+                + " \(tick)offset\(tick): null says the same. No wall was cut for it, and nothing"
+                + " ties it to one; do not fit it to a nearby wall.",
+            "- \(tick)scannedOpen\(tick) is on doors only: the door stood open while the scan"
+                + " ran. It records what was seen, and says nothing about the hinge or the side.",
+            "- An opening of kind \(tick)opening\(tick) is a passage with no door leaf: a way"
+                + " through, never a door.",
+            "- The \(tick)swing\(tick) object is the door direction a person chose. Its"
+                + " \(tick)side\(tick) is left or right seen from the opening's \(tick)start\(tick)"
+                + " looking toward its \(tick)end\(tick): left is (-dy, dx) for the unit vector"
+                + " from start to end, and right is (dy, -dx).",
+            "- Its \(tick)source\(tick) says who set the hinge and the side. Version 1.0 has only"
+                + " \(tick)user\(tick), a person, because the scanner reports neither.",
+        ]
+        return notes
+    }
+
+    private static func longestWallLine(of walls: [House.Wall]) -> String {
+        guard let longest = walls.map(length(of:)).max() else {
+            return "- Longest wall: none, because the document has no wall"
+        }
+        let tied = walls
+            .filter { abs(length(of: $0) - longest) <= tieTolerance }
+            .sorted { $0.id.uuidString < $1.id.uuidString }
+        guard tied.count > 1 else {
+            return "- Longest wall: \(tied[0].id.uuidString) at \(meter(longest))"
+        }
+        let ids = tied.map(\.id.uuidString).joined(separator: ", ")
+        return "- Longest wall: \(tied.count) walls tie at \(meter(longest)): \(ids)"
+    }
+
+    private static let tieTolerance = 1e-6
 
     private static func doorLine(_ door: House.Opening) -> String {
         let swing: String
@@ -146,4 +189,3 @@ public enum ReadmeWriter {
         "\(NumberText.text(value)) m"
     }
 }
-

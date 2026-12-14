@@ -203,7 +203,9 @@ A reader with this document alone can draw a floor plan. For each level:
    always lies on the wall line, at distance `offset - width / 2` to `offset + width / 2` from the
    wall's `start`.
 3. For each opening whose `wallId` is `null`: draw a marker over `start` to `end` and cut no
-   wall. No wall is known to contain it.
+   wall. No wall is known to contain it. Give that marker a style of its own, so a reader can
+   tell it from the symbol of an opening that lies in a known wall. Version 1.0 draws it as a
+   red dashed span with a short tick across each end.
 4. Step 2 applies to every kind of opening, windows included. The kinds differ only in the symbol
    that you draw inside the gap. A window gets a window symbol across the gap. A door gets a door
    symbol. A passage has no physical element, so leave the gap empty or draw a light marker that
@@ -214,6 +216,10 @@ A reader with this document alone can draw a floor plan. For each level:
 7. Place each space `label` at its `center`.
 8. Keep one scale for the whole level and keep `x` and `y` square, so distances in the drawing stay
    proportional to the numbers in the document.
+9. Add a legend outside the plan, in a group of its own, with one sample and one short English
+   label per symbol the drawing uses: `Wall`, `Door`, `Door (no wall found)`, `Window`,
+   `Opening`. List only the kinds this level contains, and always list `Wall`. Label the scale
+   bar, when you draw one, so it is plain that the whole bar is the stated length.
 
 Wall heights matter only when the reader builds a 3D model: raise each wall from
 `baseElevation` to `baseElevation + height`, and place each opening's lower edge at

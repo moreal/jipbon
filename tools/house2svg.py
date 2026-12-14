@@ -13,9 +13,12 @@ Output contract:
     plan coordinate in meters;
   * `<line class="wall">` for each wall piece that survives the openings that cut it;
   * `<line class="door">`, `<line class="window">`, `<line class="passage">` for each
-    opening span;
+    opening span, carrying `data-detached="true"` and a `<line class="span-tick">` across
+    each end when no wall hosts it (SPEC §5 step 3);
   * `<line class="door-leaf">` from the hinge point to the open leaf end, for a door with a
-    swing.
+    swing;
+  * `<g id="legend">` outside the plan, with one sample and one label per symbol the
+    level uses (SPEC §5 step 9).
 
 Specification references are given as section numbers, `§N`, for section N of SPEC.md.
 """
@@ -244,6 +247,7 @@ def level_plan(level):
         wall_lines.extend(cut_spans(start, end, marks[wall_id]))
 
     symbols = {"door": [], "window": [], "passage": []}
+    detached = []
     leaves = []
     arcs = []
     for opening in level.get("openings") or []:
@@ -256,6 +260,11 @@ def level_plan(level):
         start = point(opening.get("start"), "opening.start")
         end = point(opening.get("end"), "opening.end")
         symbols[line_class].append((start, end))
+        wall_id = opening.get("wallId")
+        if not isinstance(wall_id, str) or wall_id not in axes:
+            # §5 step 3: no wall is known to host this opening, so it cuts nothing and gets a
+            # marker of its own.
+            detached.append((line_class, (start, end)))
         if line_class == "door":
             leaf, arc = swing_geometry(opening, start, end)
             if leaf is not None and arc is not None:
@@ -281,6 +290,7 @@ def level_plan(level):
     return {
         "walls": wall_lines,
         "symbols": symbols,
+        "detached": detached,
         "leaves": leaves,
         "arcs": arcs,
         "polygons": polygons,
@@ -307,12 +317,42 @@ def bounds(plan):
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def line_element(line_class, segment):
+def line_element(line_class, segment, extra=""):
     start, end = segment
     return (
-        f'<line class="{line_class}" x1="{fmt(start[0])}" y1="{fmt(start[1])}"'
+        f'<line class="{line_class}"{extra} x1="{fmt(start[0])}" y1="{fmt(start[1])}"'
         f' x2="{fmt(end[0])}" y2="{fmt(end[1])}"/>'
     )
+
+
+def tick_elements(segment, half=0.06):
+    """A short tick across each end of a span that lies in no wall (§5 step 3)."""
+    start, end = segment
+    direction = unit(start, end)
+    if direction is None:
+        return []
+    normal = (-direction[1], direction[0])
+    return [
+        line_element(
+            "span-tick", (along(point, normal, half), along(point, normal, -half))
+        )
+        for point in (start, end)
+    ]
+
+
+def legend_rows(plan):
+    """One sample class and one label per symbol this level uses (§5 step 9)."""
+    detached = [line_class for line_class, _ in plan["detached"]]
+    rows = [("legend-wall", "Wall")]
+    if len(plan["symbols"]["door"]) > detached.count("door"):
+        rows.append(("legend-door", "Door"))
+    if detached.count("door"):
+        rows.append(("legend-door-detached", "Door (no wall found)"))
+    if plan["symbols"]["window"]:
+        rows.append(("legend-window", "Window"))
+    if plan["symbols"]["passage"]:
+        rows.append(("legend-passage", "Opening"))
+    return rows
 
 
 def render(plan):
@@ -324,7 +364,11 @@ def render(plan):
     max_x += pad
     max_y += pad
     width = max_x - min_x
-    height = max_y - min_y
+    # §5 step 9: the legend takes its own band below the plan, so it can cover no plan line.
+    rows = legend_rows(plan)
+    legend_row = 0.3
+    legend_height = legend_row * (len(rows) + 1) + 0.2
+    height = max_y - min_y + legend_height
 
     out = []
     # The group flips y so the plan is seen from +z (§3).  Every coordinate inside it is a plan
@@ -340,6 +384,15 @@ def render(plan):
         ".door-arc{stroke:#c33;stroke-width:0.01;fill:none;stroke-dasharray:0.05 0.03}"
         ".floor{fill:#f2f2f2;stroke:#ccc;stroke-width:0.01}"
         ".space-label{font:0.18px sans-serif;fill:#444;text-anchor:middle}"
+        ".door[data-detached='true'],.window[data-detached='true'],"
+        ".passage[data-detached='true']{stroke:#c62828;stroke-dasharray:0.04 0.03}"
+        ".span-tick,.legend-tick{stroke:#c62828;stroke-width:0.02}"
+        ".legend-label{font:0.14px sans-serif;fill:#333}"
+        ".legend-wall{stroke:#222;stroke-width:0.02}"
+        ".legend-door{stroke:#c33;stroke-width:0.02;stroke-dasharray:0.05 0.05}"
+        ".legend-door-detached{stroke:#c62828;stroke-width:0.02;stroke-dasharray:0.04 0.03}"
+        ".legend-window{stroke:#c33;stroke-width:0.02}"
+        ".legend-passage{stroke:#c33;stroke-width:0.02;stroke-dasharray:0.08 0.06}"
         "</style>"
     )
     out.append('<g transform="scale(1,-1)">')
@@ -351,9 +404,14 @@ def render(plan):
     for segment in plan["walls"]:
         out.append(line_element("wall", segment))
 
+    detached = {(line_class, segment) for line_class, segment in plan["detached"]}
     for line_class in ("window", "passage", "door"):
         for segment in plan["symbols"][line_class]:
-            out.append(line_element(line_class, segment))
+            if (line_class, segment) in detached:
+                out.append(line_element(line_class, segment, ' data-detached="true"'))
+                out.extend(tick_elements(segment))
+            else:
+                out.append(line_element(line_class, segment))
 
     for arc in plan["arcs"]:
         points = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in arc)
@@ -369,6 +427,30 @@ def render(plan):
             f"{escape(label)}</text>"
         )
 
+    out.append("</g>")
+
+    legend_top = -min_y + pad
+    sample = 0.34
+    out.append('<g id="legend">')
+    out.append(
+        f'<text class="legend-label" x="{fmt(min_x)}" y="{fmt(legend_top + 0.14)}">Legend</text>'
+    )
+    for index, (sample_class, label) in enumerate(rows):
+        row_y = legend_top + legend_row * (index + 1)
+        out.append(
+            f'<line class="{sample_class}" x1="{fmt(min_x)}" y1="{fmt(row_y)}"'
+            f' x2="{fmt(min_x + sample)}" y2="{fmt(row_y)}"/>'
+        )
+        if sample_class == "legend-door-detached":
+            for tick_x in (min_x, min_x + sample):
+                out.append(
+                    f'<line class="legend-tick" x1="{fmt(tick_x)}" y1="{fmt(row_y - 0.06)}"'
+                    f' x2="{fmt(tick_x)}" y2="{fmt(row_y + 0.06)}"/>'
+                )
+        out.append(
+            f'<text class="legend-label" x="{fmt(min_x + sample + 0.14)}"'
+            f' y="{fmt(row_y + 0.05)}">{escape(label)}</text>'
+        )
     out.append("</g>")
     out.append("</svg>")
     return "\n".join(out) + "\n"
