@@ -16,16 +16,23 @@ public struct ExportFile: Sendable, Equatable {
         ExportFile(name: name, note: note(for: name))
     }
 
+    /// What the wall-end mark of a plan drawing means.
+    private static let wallEndNote =
+        "A small filled dot marks each wall end, so two collinear walls of neighbouring rooms"
+        + " stay two walls rather than one longer line."
+
     private static func note(for name: String) -> String {
         switch name {
         case "house.json":
             return "The whole structure as house-interchange JSON. Everything else is derived from it."
         case "plan.svg":
             return "The floor plan as a vector drawing, in meters, with a legend."
+                + " \(wallEndNote)"
         case "plan.dxf":
             return "The floor plan for CAD programs, in millimeters."
         case "plan.png":
             return "The floor plan as an image with a scale bar and a legend."
+                + " \(wallEndNote)"
         case "model.usdz":
             return "The scanned model for Apple devices."
         case "model.obj":
@@ -43,12 +50,14 @@ public struct ExportFile: Sendable, Equatable {
         if name.hasPrefix("plan-level-") {
             if name.hasSuffix(".svg") {
                 return "The floor plan of one level as a vector drawing, in meters, with a legend."
+                    + " \(wallEndNote)"
             }
             if name.hasSuffix(".dxf") {
                 return "The floor plan of one level for CAD programs, in millimeters."
             }
             if name.hasSuffix(".png") {
                 return "The floor plan of one level as an image with a scale bar and a legend."
+                    + " \(wallEndNote)"
             }
         }
         return ""

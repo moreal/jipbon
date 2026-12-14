@@ -217,9 +217,23 @@ A reader with this document alone can draw a floor plan. For each level:
 8. Keep one scale for the whole level and keep `x` and `y` square, so distances in the drawing stay
    proportional to the numbers in the document.
 9. Add a legend outside the plan, in a group of its own, with one sample and one short English
-   label per symbol the drawing uses: `Wall`, `Door`, `Door (no wall found)`, `Window`,
-   `Opening`. List only the kinds this level contains, and always list `Wall`. Label the scale
-   bar, when you draw one, so it is plain that the whole bar is the stated length.
+   label per symbol the drawing uses: `Wall`, `Wall end`, `Door`, `Door (no wall found)`,
+   `Window`, `Opening`. List only the kinds this level contains, and always list `Wall` and
+   `Wall end`. Draw the `Wall end` sample as a filled dot, so the legend shows what step 10
+   puts on the plan. Under the legend, add the one line
+   `Each wall runs between two wall-end marks.` Label the scale bar, when you draw one, so it is
+   plain that the whole bar is the stated length.
+10. Mark both ends of every wall of `walls`: at the wall's own `start` and its own `end`, draw
+    one small filled dot of radius `0.05 m` centred on that point. These are the ends of the wall
+    in the document, not the ends of the pieces that step 2 leaves: a wall with a door or a window
+    in it still gets its two marks at its corners, so the marks say where each wall starts and
+    stops. Two collinear walls of neighbouring rooms draw as one line and here read as two walls,
+    because the end of the first and the start of the second each carry a mark; a T-junction
+    carries the mark of the wall that ends there. The dot is filled and has no stroke, which is
+    what keeps it apart from the short tick that step 3 draws across the end of a span with no
+    wall. Draw no mark for a wall whose `start` and `end` are the same point. The dots are not
+    plan lines: keep them in a group of their own, so a program that compares the wall geometry of
+    two drawings reads the wall lines alone.
 
 Wall heights matter only when the reader builds a 3D model: raise each wall from
 `baseElevation` to `baseElevation + height`, and place each opening's lower edge at

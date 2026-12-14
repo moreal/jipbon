@@ -17,8 +17,10 @@ Output contract:
     each end when no wall hosts it (SPEC §5 step 3);
   * `<line class="door-leaf">` from the hinge point to the open leaf end, for a door with a
     swing;
+  * `<g id="wall-ends">` with one `<circle class="wall-end">` at each wall's own `start` and
+    own `end` (SPEC §5 step 10), in a group of its own so the plan lines stay comparable;
   * `<g id="legend">` outside the plan, with one sample and one label per symbol the
-    level uses (SPEC §5 step 9).
+    level uses, and the one line under it that says what a wall-end mark means (SPEC §5 step 9).
 
 Specification references are given as section numbers, `§N`, for section N of SPEC.md.
 """
@@ -43,6 +45,10 @@ CUTTING_KINDS = frozenset(KIND_CLASS)
 EPS = 1e-9
 MAX_DECIMALS = 4
 ARC_STEPS = 16
+
+# SPEC §5 step 10: the radius in meters of the filled dot that marks a wall end.
+WALL_END_RADIUS = 0.05
+WALL_END_NOTE = "Each wall runs between two wall-end marks."
 
 
 class DocumentError(Exception):
@@ -289,6 +295,7 @@ def level_plan(level):
 
     return {
         "walls": wall_lines,
+        "wall_ends": wall_end_points(axes),
         "symbols": symbols,
         "detached": detached,
         "leaves": leaves,
@@ -296,6 +303,22 @@ def level_plan(level):
         "polygons": polygons,
         "labels": labels,
     }
+
+
+def wall_end_points(axes):
+    """Both ends of every wall, as (wall id, side, point) (§5 step 10).
+
+    These are the ends of the wall in the document, not of the pieces step 2 leaves after an
+    opening cuts it, so a wall with a door in it keeps a mark at each of its own corners. A wall
+    whose start and end are the same point has no direction to mark, so it gives none.
+    """
+    ends = []
+    for wall_id, (start, end) in axes.items():
+        if unit(start, end) is None:
+            continue
+        ends.append((wall_id, "start", start))
+        ends.append((wall_id, "end", end))
+    return ends
 
 
 def bounds(plan):
@@ -312,6 +335,9 @@ def bounds(plan):
         for corner in polygon:
             xs.append(corner[0])
             ys.append(corner[1])
+    for _, _, corner in plan["wall_ends"]:
+        xs.append(corner[0])
+        ys.append(corner[1])
     if not xs:
         return (0.0, 0.0, 1.0, 1.0)
     return (min(xs), min(ys), max(xs), max(ys))
@@ -343,7 +369,7 @@ def tick_elements(segment, half=0.06):
 def legend_rows(plan):
     """One sample class and one label per symbol this level uses (§5 step 9)."""
     detached = [line_class for line_class, _ in plan["detached"]]
-    rows = [("legend-wall", "Wall")]
+    rows = [("legend-wall", "Wall"), ("legend-wall-end", "Wall end")]
     if len(plan["symbols"]["door"]) > detached.count("door"):
         rows.append(("legend-door", "Door"))
     if detached.count("door"):
@@ -367,7 +393,8 @@ def render(plan):
     # §5 step 9: the legend takes its own band below the plan, so it can cover no plan line.
     rows = legend_rows(plan)
     legend_row = 0.3
-    legend_height = legend_row * (len(rows) + 1) + 0.2
+    # The title, one row per sample, and one row for the line under the legend.
+    legend_height = legend_row * (len(rows) + 2) + 0.2
     height = max_y - min_y + legend_height
 
     out = []
@@ -387,8 +414,11 @@ def render(plan):
         ".door[data-detached='true'],.window[data-detached='true'],"
         ".passage[data-detached='true']{stroke:#c62828;stroke-dasharray:0.04 0.03}"
         ".span-tick,.legend-tick{stroke:#c62828;stroke-width:0.02}"
+        ".wall-end{fill:#222;stroke:none}"
         ".legend-label{font:0.14px sans-serif;fill:#333}"
+        ".legend-note{fill:#333}"
         ".legend-wall{stroke:#222;stroke-width:0.02}"
+        ".legend-wall-end{fill:#222;stroke:none}"
         ".legend-door{stroke:#c33;stroke-width:0.02;stroke-dasharray:0.05 0.05}"
         ".legend-door-detached{stroke:#c62828;stroke-width:0.02;stroke-dasharray:0.04 0.03}"
         ".legend-window{stroke:#c33;stroke-width:0.02}"
@@ -420,6 +450,15 @@ def render(plan):
     for segment in plan["leaves"]:
         out.append(line_element("door-leaf", segment))
 
+    if plan["wall_ends"]:
+        out.append('<g id="wall-ends">')
+        for wall_id, side, (x, y) in plan["wall_ends"]:
+            out.append(
+                f'<circle class="wall-end" data-wall="{escape(wall_id)}" data-end="{side}"'
+                f' cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(WALL_END_RADIUS)}"/>'
+            )
+        out.append("</g>")
+
     for center, label in plan["labels"]:
         out.append(
             f'<text class="space-label" x="0" y="0"'
@@ -437,10 +476,16 @@ def render(plan):
     )
     for index, (sample_class, label) in enumerate(rows):
         row_y = legend_top + legend_row * (index + 1)
-        out.append(
-            f'<line class="{sample_class}" x1="{fmt(min_x)}" y1="{fmt(row_y)}"'
-            f' x2="{fmt(min_x + sample)}" y2="{fmt(row_y)}"/>'
-        )
+        if sample_class == "legend-wall-end":
+            out.append(
+                f'<circle class="{sample_class}" cx="{fmt(min_x + sample / 2)}"'
+                f' cy="{fmt(row_y)}" r="{fmt(0.07)}"/>'
+            )
+        else:
+            out.append(
+                f'<line class="{sample_class}" x1="{fmt(min_x)}" y1="{fmt(row_y)}"'
+                f' x2="{fmt(min_x + sample)}" y2="{fmt(row_y)}"/>'
+            )
         if sample_class == "legend-door-detached":
             for tick_x in (min_x, min_x + sample):
                 out.append(
@@ -451,6 +496,12 @@ def render(plan):
             f'<text class="legend-label" x="{fmt(min_x + sample + 0.14)}"'
             f' y="{fmt(row_y + 0.05)}">{escape(label)}</text>'
         )
+    note_y = legend_top + legend_row * (len(rows) + 1)
+    note_font = min(0.12, width / (len(WALL_END_NOTE) * 0.55))
+    out.append(
+        f'<text class="legend-note" x="{fmt(min_x)}" y="{fmt(note_y)}"'
+        f' font-size="{fmt(note_font)}" font-family="sans-serif">{escape(WALL_END_NOTE)}</text>'
+    )
     out.append("</g>")
     out.append("</svg>")
     return "\n".join(out) + "\n"

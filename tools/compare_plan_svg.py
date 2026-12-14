@@ -8,6 +8,10 @@ is an unordered pair of points.  The two files are compared per class as multise
 tolerance of 0.001 m by default, and adjacent collinear wall segments count as one segment.
 Differences are printed and the exit status is non-zero when the plans differ.
 
+Nothing else in a drawing takes part.  The wall-end marks of SPEC section 5 step 10 are filled
+`<circle>` elements in a group of their own, so this comparison reads the wall geometry alone and
+a missing or doubled mark does not hide a moved wall.
+
 The SVG is scanned with a small attribute reader rather than an XML library: this tool only
 needs the coordinates of the plan lines of files that the app and the reference reader wrote,
 and it must stay standard-library only.

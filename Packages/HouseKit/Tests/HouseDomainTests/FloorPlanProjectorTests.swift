@@ -267,6 +267,65 @@ final class FloorPlanProjectorTests: XCTestCase {
         XCTAssertEqual(plan.doors.count, 1)
         XCTAssertNil(plan.doors[0].swing)
     }
+
+    func testEveryWallGetsBothOfItsOwnEnds() throws {
+        let (house, plan) = try twoRooms()
+        let level = try XCTUnwrap(house.levels.first)
+
+        XCTAssertEqual(plan.wallEnds.count, level.walls.count * 2)
+        for wall in level.walls {
+            let own = plan.wallEnds.filter { $0.wallID == wall.id }
+            XCTAssertEqual(own.count, 2, "wall \(wall.id) does not have two ends")
+
+            let start = try XCTUnwrap(own.first { $0.side == .start })
+            assertPoint(start.point, x: wall.start.x, y: wall.start.y)
+            let end = try XCTUnwrap(own.first { $0.side == .end })
+            assertPoint(end.point, x: wall.end.x, y: wall.end.y)
+        }
+
+        // The shared wall holds a door, so its drawn pieces stop at the gap. Its ends do not move
+        // to the gap: they stay at the two corners of the wall.
+        let shared = plan.wallEnds.filter { $0.wallID == Two.wallShared }.map(\.point)
+        XCTAssertEqual(shared.count, 2)
+        let ends = shared.map(\.y).sorted()
+        XCTAssertEqual(ends[0], 0, accuracy: planTolerance)
+        XCTAssertEqual(ends[1], One.roomDepth, accuracy: planTolerance)
+
+        let pieces = plan.wallSegments.filter { $0.wallID == Two.wallShared }
+        XCTAssertEqual(pieces.count, 2, "the door no longer splits the shared wall")
+        let gapEdges = pieces.flatMap { [$0.start, $0.end] }
+            .filter { $0.y > 0.01 && $0.y < One.roomDepth - 0.01 }
+        XCTAssertEqual(gapEdges.count, 2, "the shared wall has no gap in the middle")
+        for edge in gapEdges {
+            for end in shared {
+                XCTAssertGreaterThan(
+                    abs(end.y - edge.y),
+                    0.5,
+                    "a wall-end mark sits at the edge of the door gap"
+                )
+            }
+        }
+    }
+
+    func testAFlatWallGivesNoEndMarks() {
+        let level = House.Level(
+            id: "level-0",
+            index: 0,
+            walls: [
+                House.Wall(
+                    id: UUID(),
+                    start: Point2(x: 1, y: 1),
+                    end: Point2(x: 1, y: 1),
+                    baseElevation: 0,
+                    height: 2.4,
+                    confidence: .low
+                )
+            ],
+            openings: []
+        )
+
+        XCTAssertTrue(FloorPlanProjector.project(level).wallEnds.isEmpty)
+    }
 }
 
 private extension FloorPlanProjectorTests {

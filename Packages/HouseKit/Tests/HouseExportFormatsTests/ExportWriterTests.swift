@@ -365,17 +365,26 @@ extension HouseExportFormatsTests {
 
         let body = try XCTUnwrap(legendBody(in: svg), "the SVG has no legend group")
         XCTAssertFalse(body.isEmpty)
-        XCTAssertEqual(legendLabels(in: svg), ["Wall", "Door", "Door (no wall found)", "Window"])
+        XCTAssertEqual(
+            legendLabels(in: svg),
+            ["Wall", "Wall end", "Door", "Door (no wall found)", "Window"]
+        )
         XCTAssertEqual(
             legendSamples(in: svg).count,
             legendLabels(in: svg).count,
             "a legend label has no sample of its own"
         )
         for sample in legendSamples(in: svg) {
-            let x1 = try XCTUnwrap(sample.number("x1"))
-            let x2 = try XCTUnwrap(sample.number("x2"))
+            let leftmost: Double
+            if sample.name == "circle" {
+                leftmost = try XCTUnwrap(sample.number("cx"))
+            } else {
+                let x1 = try XCTUnwrap(sample.number("x1"))
+                let x2 = try XCTUnwrap(sample.number("x2"))
+                leftmost = max(x1, x2)
+            }
             XCTAssertLessThan(
-                max(x1, x2),
+                leftmost,
                 plan.bounds.min.x,
                 "a legend sample sits inside the plan bounds"
             )
@@ -391,18 +400,21 @@ extension HouseExportFormatsTests {
         ]
         XCTAssertEqual(
             legendLabels(in: SVGWriter.write(withPassage)),
-            ["Wall", "Door", "Door (no wall found)", "Window", "Opening"]
+            ["Wall", "Wall end", "Door", "Door (no wall found)", "Window", "Opening"]
         )
 
         var attachedOnly = plan
         attachedOnly.doors = plan.doors.filter { !$0.isDetached }
-        XCTAssertEqual(legendLabels(in: SVGWriter.write(attachedOnly)), ["Wall", "Door", "Window"])
+        XCTAssertEqual(
+            legendLabels(in: SVGWriter.write(attachedOnly)),
+            ["Wall", "Wall end", "Door", "Window"]
+        )
 
         var wallsOnly = plan
         wallsOnly.doors = []
         wallsOnly.windows = []
         wallsOnly.passages = []
-        XCTAssertEqual(legendLabels(in: SVGWriter.write(wallsOnly)), ["Wall"])
+        XCTAssertEqual(legendLabels(in: SVGWriter.write(wallsOnly)), ["Wall", "Wall end"])
     }
 
     func testReadmeNamesTiedLongestWalls() throws {
@@ -503,6 +515,213 @@ extension HouseExportFormatsTests {
 
     private var tick: String { "\u{0060}" }
 
+    func testSVGWallEndsMarkEachWallStartAndEnd() throws {
+        let house = oneRoomHouse()
+        let level = try XCTUnwrap(house.levels.first)
+        let svg = SVGWriter.write(try oneRoomPlan())
+
+        let group = try XCTUnwrap(wallEndsBody(in: svg), "the SVG has no wall-ends group")
+        let marks = wallEndMarks(in: group)
+        XCTAssertEqual(
+            marks.count,
+            level.walls.count * 2,
+            "every wall needs two marks, one at each of its own ends"
+        )
+
+        for wall in level.walls {
+            let own = marks.filter { $0.text("data-id") == wall.id.uuidString }
+            XCTAssertEqual(own.count, 2, "wall \(wall.id) has \(own.count) wall-end marks")
+
+            let start = try XCTUnwrap(
+                own.first { $0.text("data-end") == "start" },
+                "wall \(wall.id) has no mark at its start"
+            )
+            XCTAssertEqual(try XCTUnwrap(start.number("cx")), wall.start.x, accuracy: exportTolerance)
+            XCTAssertEqual(try XCTUnwrap(start.number("cy")), wall.start.y, accuracy: exportTolerance)
+
+            let end = try XCTUnwrap(
+                own.first { $0.text("data-end") == "end" },
+                "wall \(wall.id) has no mark at its end"
+            )
+            XCTAssertEqual(try XCTUnwrap(end.number("cx")), wall.end.x, accuracy: exportTolerance)
+            XCTAssertEqual(try XCTUnwrap(end.number("cy")), wall.end.y, accuracy: exportTolerance)
+
+            for mark in own {
+                XCTAssertEqual(
+                    try XCTUnwrap(mark.number("r")),
+                    SVGWriter.wallEndRadius,
+                    accuracy: exportTolerance
+                )
+            }
+        }
+
+        let south = try XCTUnwrap(level.walls.first { $0.id == HouseTestFixtures.OneRoom.wallSouth })
+        let southMarks = marks.filter { $0.text("data-id") == south.id.uuidString }
+        XCTAssertEqual(southMarks.count, 2)
+        let southX = southMarks.compactMap { $0.number("cx") }.sorted()
+        XCTAssertEqual(southX.count, 2)
+        XCTAssertEqual(
+            southX[0],
+            min(south.start.x, south.end.x),
+            accuracy: exportTolerance,
+            "the marks moved to the ends of the pieces the door leaves, not to the wall's ends"
+        )
+        XCTAssertEqual(
+            southX[1],
+            max(south.start.x, south.end.x),
+            accuracy: exportTolerance,
+            "the marks moved to the ends of the pieces the door leaves, not to the wall's ends"
+        )
+    }
+
+    func testWallEndsStayOnTheWallWhenAnOpeningCutsItThrough() throws {
+        let wallID = try XCTUnwrap(UUID(uuidString: "12345678-1234-4234-8234-1234567890AB"))
+        let level = House.Level(
+            id: "level-0",
+            index: 0,
+            walls: [
+                House.Wall(
+                    id: wallID,
+                    start: Point2(x: 0, y: 0),
+                    end: Point2(x: 3, y: 0),
+                    baseElevation: 0,
+                    height: 2.4,
+                    confidence: .high
+                )
+            ],
+            openings: [
+                House.Opening(
+                    id: try XCTUnwrap(UUID(uuidString: "12345678-1234-4234-8234-1234567890CD")),
+                    kind: .door,
+                    wallID: wallID,
+                    offset: 1.5,
+                    width: 3,
+                    sillHeight: 0,
+                    height: 2.1,
+                    start: Point2(x: 0, y: 0),
+                    end: Point2(x: 3, y: 0)
+                )
+            ]
+        )
+
+        let plan = FloorPlanProjector.project(level)
+        XCTAssertTrue(plan.wallSegments.isEmpty, "the door takes the whole wall")
+
+        let svg = SVGWriter.write(plan)
+        XCTAssertTrue(SVGText.elements(in: svg, named: "line", class: "wall").isEmpty)
+        let group = try XCTUnwrap(wallEndsBody(in: svg))
+        let marks = wallEndMarks(in: group)
+        XCTAssertEqual(marks.count, 2, "a wall cut through keeps both of its ends")
+        XCTAssertEqual(marks.compactMap { $0.number("cx") }, [0, 3])
+    }
+
+    func testWallEndMarksAreNotPlanLines() throws {
+        let svg = SVGWriter.write(try oneRoomPlan())
+        let plan = try oneRoomPlan()
+
+        let group = try XCTUnwrap(wallEndsBody(in: svg), "the SVG has no wall-ends group")
+        XCTAssertTrue(
+            SVGText.elements(in: group).filter { $0.name == "line" }.isEmpty,
+            "the wall-ends group holds a line, so a line-based comparison would read it"
+        )
+        XCTAssertEqual(
+            SVGText.elements(in: svg, named: "line", class: "wall").count,
+            plan.wallSegments.count
+        )
+        // The marks are drawn inside the plan group, so they keep plan coordinates.
+        let opening = try XCTUnwrap(svg.range(of: "<g transform=\"scale(1,-1)\">"))
+        let closing = try XCTUnwrap(svg.range(of: "</g>", range: opening.upperBound..<svg.endIndex))
+        XCTAssertNotNil(svg.range(of: "<g id=\"wall-ends\">", range: opening.upperBound..<closing.upperBound))
+    }
+
+    func testWallEndStyleCannotBeReadAsADoorTick() throws {
+        let rules = styleRules(in: SVGWriter.write(try oneRoomPlan()))
+
+        let mark = try XCTUnwrap(rules[".wall-end"], "the style has no rule for a wall end")
+        let tick = try XCTUnwrap(rules[".door-tick"], "the style has no rule for a door end tick")
+
+        XCTAssertNotNil(mark["fill"], "a wall end has no fill, so it is not a filled dot")
+        XCTAssertTrue(
+            mark["stroke"] == nil || mark["stroke"] == "none",
+            "a wall end is drawn with a stroke, like a tick"
+        )
+        XCTAssertNil(mark["stroke-dasharray"], "a wall end is dashed")
+        XCTAssertNotNil(tick["stroke"], "the door end tick has no stroke")
+        XCTAssertNotEqual(mark["fill"], tick["stroke"], "a wall end and a door tick look alike")
+
+        let legendMark = try XCTUnwrap(
+            rules[".legend-wall-end"],
+            "the legend has no rule for the wall-end sample"
+        )
+        XCTAssertNotNil(legendMark["fill"], "the legend sample of a wall end has no fill")
+    }
+
+    func testLegendListsTheWallEndEntry() throws {
+        let svg = SVGWriter.write(try oneRoomPlan())
+        let labels = legendLabels(in: svg)
+
+        XCTAssertTrue(labels.contains("Wall end"), "the legend does not list a wall end")
+        XCTAssertEqual(labels.first, "Wall", "the legend no longer starts with a wall")
+        XCTAssertEqual(
+            labels.dropFirst().first,
+            "Wall end",
+            "the wall end is not listed next to the wall"
+        )
+
+        let samples = legendSamples(in: svg)
+        XCTAssertEqual(samples.count, labels.count, "a legend label has no sample of its own")
+        let dot = try XCTUnwrap(
+            samples.first { $0.name == "circle" && $0.text("class") == "legend-wall-end" },
+            "the wall-end entry has no filled dot sample"
+        )
+        let radius = try XCTUnwrap(dot.number("r"))
+        XCTAssertGreaterThan(radius, 0)
+
+        XCTAssertTrue(
+            svg.contains("class=\"legend-note\""),
+            "the legend has no line under it explaining the wall-end marks"
+        )
+        XCTAssertTrue(
+            svg.contains(PlanLegend.wallEndNote),
+            "the sentence under the legend is not the wall-end sentence"
+        )
+    }
+
+    func testReadmeSaysWhatTheWallEndMarkMeans() throws {
+        for name in ["plan.svg", "plan.png", "plan-level-0.svg", "plan-level-0.png"] {
+            let note = ExportFile.described(named: name).note
+            XCTAssertTrue(note.contains("wall end"), "the note for \(name) does not say what the mark means")
+            XCTAssertTrue(note.contains("dot"), "the note for \(name) does not name the mark")
+        }
+        XCTAssertFalse(
+            ExportFile.described(named: "plan.dxf").note.contains("wall end"),
+            "the DXF note explains a mark the DXF does not draw"
+        )
+
+        let house = oneRoomHouse()
+        let readme = ReadmeWriter.write(
+            house,
+            files: ["house.json", "plan.svg", "plan.png", "README.md"]
+                .map { ExportFile.described(named: $0) }
+        )
+        XCTAssertTrue(
+            readme.contains(ExportFile.described(named: "plan.svg").note),
+            "the README does not carry the wall-end sentence of plan.svg"
+        )
+    }
+
+    private func wallEndsBody(in svg: String) -> String? {
+        guard
+            let opening = svg.range(of: "<g id=\"wall-ends\">"),
+            let closing = svg.range(of: "</g>", range: opening.upperBound..<svg.endIndex)
+        else { return nil }
+        return String(svg[opening.upperBound..<closing.lowerBound])
+    }
+
+    private func wallEndMarks(in group: String) -> [SVGElement] {
+        SVGText.elements(in: group).filter { $0.name == "circle" && $0.text("class") == "wall-end" }
+    }
+
     private func styleRules(in svg: String) -> [String: [String: String]] {
         guard
             let start = svg.range(of: "<style>"),
@@ -550,7 +769,10 @@ extension HouseExportFormatsTests {
     private func legendSamples(in svg: String) -> [SVGElement] {
         guard let body = legendBody(in: svg) else { return [] }
         return SVGText.elements(in: body).filter { element in
-            guard element.name == "line", let name = element.text("class") else { return false }
+            // A sample is a line, or the dot that marks a wall end, which is a filled circle.
+            guard ["line", "circle"].contains(element.name),
+                let name = element.text("class")
+            else { return false }
             return name.hasPrefix("legend-") && !name.hasSuffix("-tick")
         }
     }

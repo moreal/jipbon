@@ -9,9 +9,12 @@ line, path { fill: none; }
 .door-swing { stroke: #c2410c; stroke-width: 0.01; }
 .door[data-detached="true"] { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }
 .door-tick { stroke: #c62828; stroke-width: 0.02; }
+.wall-end { fill: #222222; stroke: none; }
 .legend-title { fill: #333333; }
 .legend-label { fill: #333333; }
+.legend-note { fill: #333333; }
 .legend-wall { stroke: #222222; stroke-width: 0.02; }
+.legend-wall-end { fill: #222222; stroke: none; }
 .legend-door { stroke: #222222; stroke-width: 0.02; stroke-dasharray: 0.05 0.05; }
 .legend-door-detached { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }
 .legend-door-tick { stroke: #c62828; stroke-width: 0.02; }
@@ -30,18 +33,31 @@ line, path { fill: none; }
   <line class="door" data-id="B0000000-0000-4000-8000-000000000003" data-detached="true" x1="3.85" y1="3.1" x2="2.95" y2="3.1"/>
   <line class="door-tick" x1="3.85" y1="3.04" x2="3.85" y2="3.16"/>
   <line class="door-tick" x1="2.95" y1="3.04" x2="2.95" y2="3.16"/>
+<g id="wall-ends">
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000001" data-end="start" cx="0" cy="0" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000001" data-end="end" cx="4.2" cy="0" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000002" data-end="start" cx="4.2" cy="0" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000002" data-end="end" cx="4.2" cy="3.1" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000003" data-end="start" cx="4.2" cy="3.1" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000003" data-end="end" cx="0" cy="3.1" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000004" data-end="start" cx="0" cy="3.1" r="0.05"/>
+  <circle class="wall-end" data-id="A0000000-0000-4000-8000-000000000004" data-end="end" cx="0" cy="0" r="0.05"/>
+</g>
 </g>
 <g id="legend">
   <text class="legend-title" x="-2.3004" y="-3.1412" font-size="0.1619" font-family="sans-serif">Legend</text>
   <line class="legend-wall" x1="-2.3004" y1="-2.8715" x2="-1.9594" y2="-2.8715"/>
   <text class="legend-label" x="-1.8098" y="-2.8222" font-size="0.1408" font-family="sans-serif">Wall</text>
-  <line class="legend-door" x1="-2.3004" y1="-2.5525" x2="-1.9594" y2="-2.5525"/>
-  <text class="legend-label" x="-1.8098" y="-2.5032" font-size="0.1408" font-family="sans-serif">Door</text>
-  <line class="legend-door-detached" x1="-2.3004" y1="-2.2335" x2="-1.9594" y2="-2.2335"/>
-  <line class="legend-door-tick" x1="-2.3004" y1="-2.1735" x2="-2.3004" y2="-2.2935"/>
-  <line class="legend-door-tick" x1="-1.9594" y1="-2.1735" x2="-1.9594" y2="-2.2935"/>
-  <text class="legend-label" x="-1.8098" y="-2.1842" font-size="0.1408" font-family="sans-serif">Door (no wall found)</text>
-  <line class="legend-window" x1="-2.3004" y1="-1.9145" x2="-1.9594" y2="-1.9145"/>
-  <text class="legend-label" x="-1.8098" y="-1.8652" font-size="0.1408" font-family="sans-serif">Window</text>
+  <circle class="legend-wall-end" cx="-2.1299" cy="-2.5525" r="0.0634"/>
+  <text class="legend-label" x="-1.8098" y="-2.5032" font-size="0.1408" font-family="sans-serif">Wall end</text>
+  <line class="legend-door" x1="-2.3004" y1="-2.2335" x2="-1.9594" y2="-2.2335"/>
+  <text class="legend-label" x="-1.8098" y="-2.1842" font-size="0.1408" font-family="sans-serif">Door</text>
+  <line class="legend-door-detached" x1="-2.3004" y1="-1.9145" x2="-1.9594" y2="-1.9145"/>
+  <line class="legend-door-tick" x1="-2.3004" y1="-1.8545" x2="-2.3004" y2="-1.9745"/>
+  <line class="legend-door-tick" x1="-1.9594" y1="-1.8545" x2="-1.9594" y2="-1.9745"/>
+  <text class="legend-label" x="-1.8098" y="-1.8652" font-size="0.1408" font-family="sans-serif">Door (no wall found)</text>
+  <line class="legend-window" x1="-2.3004" y1="-1.5955" x2="-1.9594" y2="-1.5955"/>
+  <text class="legend-label" x="-1.8098" y="-1.5462" font-size="0.1408" font-family="sans-serif">Window</text>
+  <text class="legend-note" x="-2.3004" y="-1.2478" font-size="0.0819" font-family="sans-serif">Each wall runs between two wall-end marks.</text>
 </g>
 </svg>

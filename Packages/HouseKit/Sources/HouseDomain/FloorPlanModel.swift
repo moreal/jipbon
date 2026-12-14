@@ -30,6 +30,27 @@ public struct FloorPlanModel: Sendable, Equatable {
         }
     }
 
+    /// One end of a wall as the house has it, before any opening cuts the wall. Two collinear walls
+    /// of neighbouring rooms draw as one line, so the drawing marks these points to keep the walls
+    /// apart.
+    public struct WallEnd: Sendable, Equatable, Hashable {
+        /// Which end of the wall this point is.
+        public enum Side: String, Sendable, Hashable {
+            case start
+            case end
+        }
+
+        public var wallID: UUID
+        public var side: Side
+        public var point: Point2
+
+        public init(wallID: UUID, side: Side, point: Point2) {
+            self.wallID = wallID
+            self.side = side
+            self.point = point
+        }
+    }
+
     /// A window, or a passage with no door leaf.
     public struct Opening: Sendable, Equatable {
         public var id: UUID
@@ -92,6 +113,8 @@ public struct FloorPlanModel: Sendable, Equatable {
     public var levelID: String
     public var index: Int
     public var wallSegments: [WallSegment]
+    /// Both ends of every wall of the level, in the order the walls appear.
+    public var wallEnds: [WallEnd]
     public var doors: [Door]
     public var windows: [Opening]
     public var passages: [Opening]
@@ -101,6 +124,7 @@ public struct FloorPlanModel: Sendable, Equatable {
         levelID: String,
         index: Int,
         wallSegments: [WallSegment] = [],
+        wallEnds: [WallEnd] = [],
         doors: [Door] = [],
         windows: [Opening] = [],
         passages: [Opening] = [],
@@ -109,6 +133,7 @@ public struct FloorPlanModel: Sendable, Equatable {
         self.levelID = levelID
         self.index = index
         self.wallSegments = wallSegments
+        self.wallEnds = wallEnds
         self.doors = doors
         self.windows = windows
         self.passages = passages

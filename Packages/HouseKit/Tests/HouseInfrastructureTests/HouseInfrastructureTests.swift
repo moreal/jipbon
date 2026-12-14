@@ -104,6 +104,118 @@ final class HouseInfrastructureTests: XCTestCase {
         XCTAssertEqual(CoreGraphicsPlanRasterizer.scaleBarLabel(2), "whole bar = 2 m")
     }
 
+    func testPNGMarksBothEndsOfEveryWall() throws {
+        let house = HouseBuilder.build(
+            scene: HouseTestFixtures.OneRoom.scene,
+            overrides: [],
+            info: HouseTestFixtures.OneRoom.summary
+        )
+        let level = try XCTUnwrap(house.levels.first)
+        let plan = FloorPlanProjector.project(level)
+        let pixels = try PlanPixels(png: CoreGraphicsPlanRasterizer().png(for: plan), plan: plan)
+        let radius = CoreGraphicsPlanRasterizer.wallEndRadius
+
+        XCTAssertEqual(plan.wallEnds.count, level.walls.count * 2)
+        for wallEnd in plan.wallEnds {
+            let wall = try XCTUnwrap(level.walls.first { $0.id == wallEnd.wallID })
+            let length = hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)
+            let direction = Point2(
+                x: (wall.end.x - wall.start.x) / length,
+                y: (wall.end.y - wall.start.y) / length
+            )
+            let normal = Point2(
+                x: -(wall.end.y - wall.start.y) / length,
+                y: (wall.end.x - wall.start.x) / length
+            )
+            let inward = wallEnd.side == .start
+                ? direction
+                : Point2(x: -direction.x, y: -direction.y)
+            // Just inside the dot but off both wall lines, so only the filled dot covers this
+            // point: the wall strokes are 0.02 m wide and stop 0.03 m away.
+            let onDot = Point2(
+                x: wallEnd.point.x + (inward.x + normal.x) * radius * 0.6,
+                y: wallEnd.point.y + (inward.y + normal.y) * radius * 0.6
+            )
+            // The same distance off the wall line, farther along the wall: no dot here.
+            let inland = min(0.5, length / 2)
+            let awayFromDot = Point2(
+                x: wallEnd.point.x + normal.x * radius * 0.6 + inward.x * inland,
+                y: wallEnd.point.y + normal.y * radius * 0.6 + inward.y * inland
+            )
+
+            XCTAssertLessThan(
+                pixels.brightness(at: onDot),
+                120,
+                "no filled dot at the \(wallEnd.side.rawValue) of wall \(wallEnd.wallID)"
+            )
+            XCTAssertGreaterThan(
+                pixels.brightness(at: awayFromDot),
+                200,
+                "the mark at the \(wallEnd.side.rawValue) of wall \(wallEnd.wallID) runs"
+                    + " \(inland) m along the wall"
+            )
+        }
+    }
+
+    /// The pixels of a rendered plan, with the transform the rasterizer uses, so a test can ask
+    /// about one plan point.
+    private struct PlanPixels {
+        private var width: Int
+        private var height: Int
+        private var pixels: [UInt8]
+        private var scale: Double
+        private var offsetX: Double
+        private var offsetY: Double
+
+        init(png: Data, plan: FloorPlanModel) throws {
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            let margin = CoreGraphicsPlanRasterizer.marginMeters
+            let spanX = plan.bounds.width + 2 * margin
+            let spanY = plan.bounds.height + 2 * margin
+            let bandWidth = Double(image.width) * CoreGraphicsPlanRasterizer.legendWidthFraction
+            let planScale = min(
+                (Double(image.width) - bandWidth) / max(spanX, 0.001),
+                Double(image.height) / max(spanY, 0.001)
+            )
+
+            width = image.width
+            height = image.height
+            scale = planScale
+            offsetX = bandWidth + (margin - plan.bounds.min.x) * planScale
+            offsetY = (Double(image.height) - spanY * planScale) / 2
+                + (margin - plan.bounds.min.y) * planScale
+            pixels = [UInt8](repeating: 0, count: width * height * 4)
+
+            try pixels.withUnsafeMutableBytes { buffer in
+                let context = try XCTUnwrap(
+                    CGContext(
+                        data: buffer.baseAddress,
+                        width: width,
+                        height: height,
+                        bitsPerComponent: 8,
+                        bytesPerRow: width * 4,
+                        space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    ),
+                    "the pixel buffer is not a bitmap context"
+                )
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+        }
+
+        /// The brightness of the pixel that covers a plan point, from 0 to 255.
+        func brightness(at point: Point2) -> Int {
+            let pixelX = Int((offsetX + point.x * scale).rounded())
+            let pixelY = Int((offsetY + point.y * scale).rounded())
+            guard pixelX >= 0, pixelX < width, pixelY >= 0, pixelY < height else { return -1 }
+            let start = (pixelY * width + pixelX) * 4
+            let total = Int(pixels[start]) + Int(pixels[start + 1]) + Int(pixels[start + 2])
+            return total / 3
+        }
+
+    }
+
     private func relativeFiles(in directory: URL) throws -> [String] {
         let enumerator = try XCTUnwrap(
             FileManager.default.enumerator(

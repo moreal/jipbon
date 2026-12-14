@@ -15,6 +15,9 @@ public enum SVGWriter {
 
     private static let minimumLegendWidth = 2.2
     private static let detachedTick = 0.06
+    /// The radius in meters of the filled dot that marks a wall end. The PNG rasterizer draws the
+    /// same dot, so both drawings carry one style.
+    public static let wallEndRadius = 0.05
 
     public static func write(_ plan: FloorPlanModel) -> String {
         let bounds = plan.bounds
@@ -24,7 +27,7 @@ public enum SVGWriter {
         let left = bounds.min.x - margin - legendWidth
         let top = -bounds.max.y - margin
         let planBottom = -bounds.min.y + margin
-        let legendBottom = top + legendMetrics(legendWidth).row * Double(items.count + 1) + margin
+        let legendBottom = top + legendMetrics(legendWidth).row * Double(items.count + 2) + margin
         let box = [
             left,
             top,
@@ -67,6 +70,7 @@ public enum SVGWriter {
             output += line(className: "door-leaf", id: door.id, from: swing.hinge, to: swing.leafEnd)
             output += arcPath(of: swing, id: door.id)
         }
+        output += wallEnds(plan.wallEnds)
 
         output += "</g>\n"
         output += legend(items, left: left, top: top, width: legendWidth)
@@ -85,9 +89,12 @@ public enum SVGWriter {
         ".door-swing { stroke: #c2410c; stroke-width: 0.01; }",
         ".door[data-detached=\"true\"] { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }",
         ".door-tick { stroke: #c62828; stroke-width: 0.02; }",
+        ".wall-end { fill: #222222; stroke: none; }",
         ".legend-title { fill: #333333; }",
         ".legend-label { fill: #333333; }",
+        ".legend-note { fill: #333333; }",
         ".legend-wall { stroke: #222222; stroke-width: 0.02; }",
+        ".legend-wall-end { fill: #222222; stroke: none; }",
         ".legend-door { stroke: #222222; stroke-width: 0.02; stroke-dasharray: 0.05 0.05; }",
         ".legend-door-detached { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }",
         ".legend-door-tick { stroke: #c62828; stroke-width: 0.02; }",
@@ -95,6 +102,34 @@ public enum SVGWriter {
         ".legend-passage { stroke: #909090; stroke-width: 0.02; stroke-dasharray: 0.08 0.06; }",
         "</style>",
     ].joined(separator: "\n") + "\n"
+
+    /// The wall-end dots, in a group of their own: a program that compares wall geometry reads the
+    /// wall lines and never these marks.
+    private static func wallEnds(_ ends: [FloorPlanModel.WallEnd]) -> String {
+        guard !ends.isEmpty else { return "" }
+        var output = "<g id=\"wall-ends\">\n"
+        for end in ends {
+            output += circle(
+                className: "wall-end",
+                at: end.point,
+                radius: wallEndRadius,
+                extra: " data-id=\"\(end.wallID.uuidString)\" data-end=\"\(end.side.rawValue)\""
+            )
+        }
+        output += "</g>\n"
+        return output
+    }
+
+    private static func circle(
+        className: String,
+        at center: Point2,
+        radius: Double,
+        extra: String = ""
+    ) -> String {
+        "  <circle class=\"\(className)\"\(extra)"
+            + " cx=\"\(NumberText.text(center.x))\" cy=\"\(NumberText.text(center.y))\""
+            + " r=\"\(NumberText.text(radius))\"/>\n"
+    }
 
     private static func line(
         className: String,
@@ -155,12 +190,20 @@ public enum SVGWriter {
         )
         for item in items {
             rowY += metrics.row
-            output += line(
-                className: sampleClass(for: item.kind),
-                id: nil,
-                from: Point2(x: sampleStart, y: rowY),
-                to: Point2(x: sampleEnd, y: rowY)
-            )
+            if item.kind == .wallEnd {
+                output += circle(
+                    className: sampleClass(for: item.kind),
+                    at: Point2(x: (sampleStart + sampleEnd) / 2, y: rowY),
+                    radius: metrics.font * 0.45
+                )
+            } else {
+                output += line(
+                    className: sampleClass(for: item.kind),
+                    id: nil,
+                    from: Point2(x: sampleStart, y: rowY),
+                    to: Point2(x: sampleEnd, y: rowY)
+                )
+            }
             if item.kind == .detachedDoor {
                 for endX in [sampleStart, sampleEnd] {
                     output += tick(
@@ -178,6 +221,14 @@ public enum SVGWriter {
                 item.label
             )
         }
+        rowY += metrics.row
+        let note = noteFont(for: width)
+        output += text(
+            className: "legend-note",
+            at: Point2(x: sampleStart, y: rowY + note * 0.35),
+            size: note,
+            PlanLegend.wallEndNote
+        )
         output += "</g>\n"
         return output
     }
@@ -202,6 +253,8 @@ public enum SVGWriter {
         switch kind {
         case .wall:
             return "legend-wall"
+        case .wallEnd:
+            return "legend-wall-end"
         case .door:
             return "legend-door"
         case .detachedDoor:
@@ -211,6 +264,15 @@ public enum SVGWriter {
         case .passage:
             return "legend-passage"
         }
+    }
+
+    /// A size for the note line that keeps it inside the legend column, so it never runs over the
+    /// plan. The SVG writer cannot measure text, so this estimates the mean advance of a lowercase
+    /// sans-serif run and caps the size to fit that estimate.
+    private static func noteFont(for width: Double) -> Double {
+        let available = width * 0.86
+        let widest = Double(PlanLegend.wallEndNote.count) * 0.55
+        return min(width * 0.064 * 0.85, available / max(widest, 1))
     }
 
     private static func text(

@@ -12,6 +12,7 @@ public enum FloorPlanProjector {
         let wallSegments = level.walls.flatMap { wall in
             segments(of: wall, gaps: gaps[wall.id] ?? [])
         }
+        let wallEnds = level.walls.flatMap { ends(of: $0) }
         let doors = level.openings
             .filter { $0.kind == .door }
             .map { door(from: $0, wallIDs: wallIDs) }
@@ -40,6 +41,7 @@ public enum FloorPlanProjector {
             levelID: level.id,
             index: level.index,
             wallSegments: wallSegments,
+            wallEnds: wallEnds,
             doors: doors,
             windows: windows,
             passages: passages,
@@ -121,6 +123,16 @@ private extension FloorPlanProjector {
             segments.append(segment(from: cursor, to: wallLength))
         }
         return segments
+    }
+
+    /// Both ends of the wall itself. A wall whose start and end are the same point has no direction
+    /// to mark, so it gives none.
+    static func ends(of wall: House.Wall) -> [FloorPlanModel.WallEnd] {
+        guard distance(wall.start, wall.end) > tolerance else { return [] }
+        return [
+            FloorPlanModel.WallEnd(wallID: wall.id, side: .start, point: wall.start),
+            FloorPlanModel.WallEnd(wallID: wall.id, side: .end, point: wall.end),
+        ]
     }
 
     static func point(on wall: House.Wall, at offset: Double, direction: Point2) -> Point2 {

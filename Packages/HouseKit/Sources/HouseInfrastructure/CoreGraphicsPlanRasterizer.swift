@@ -19,6 +19,9 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
     public static let legendWidthFraction = 0.24
     /// Half the length of the tick drawn across each end of a door span that has no wall.
     public static let tickHalfLength = 0.06
+    /// The radius in meters of the filled dot that marks a wall end, shared with the SVG writer so
+    /// both drawings carry one style.
+    public static var wallEndRadius: Double { SVGWriter.wallEndRadius }
 
     public init() {}
 
@@ -142,6 +145,24 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
             )
             context.strokePath()
             context.setLineWidth(lineWidth)
+        }
+
+        drawWallEnds(plan.wallEnds, in: context)
+    }
+
+    /// A filled dot at both ends of every wall, drawn on top of the plan so it stays visible where
+    /// walls meet. Its fill and its lack of a stroke keep it apart from the door end ticks.
+    private func drawWallEnds(_ ends: [FloorPlanModel.WallEnd], in context: CGContext) {
+        context.setFillColor(CGColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1))
+        for end in ends {
+            context.fillEllipse(
+                in: CGRect(
+                    x: end.point.x - Self.wallEndRadius,
+                    y: end.point.y - Self.wallEndRadius,
+                    width: Self.wallEndRadius * 2,
+                    height: Self.wallEndRadius * 2
+                )
+            )
         }
     }
 
@@ -279,7 +300,8 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         height: Double
     ) {
         let items = PlanLegend.items(for: plan)
-        let rows = Double(items.count + 1)
+        // The title, one row per item, and one row for the note under the legend.
+        let rows = Double(items.count + 2)
         let left = band * 0.08
         let availableWidth = band * 0.84
         let availableHeight = height * 0.94
@@ -301,13 +323,26 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         for item in items {
             rowTop -= rowHeight
             let middle = rowTop - rowHeight / 2
-            context.setStrokeColor(color(for: item.kind))
-            context.setLineDash(phase: 0, lengths: dash(for: item.kind, size: size))
-            context.beginPath()
-            context.move(to: CGPoint(x: left, y: middle))
-            context.addLine(to: CGPoint(x: left + sampleLength, y: middle))
-            context.strokePath()
-            context.setLineDash(phase: 0, lengths: [])
+            if item.kind == .wallEnd {
+                context.setFillColor(color(for: item.kind))
+                let radius = size * 0.45
+                context.fillEllipse(
+                    in: CGRect(
+                        x: left + sampleLength / 2 - radius,
+                        y: middle - radius,
+                        width: radius * 2,
+                        height: radius * 2
+                    )
+                )
+            } else {
+                context.setStrokeColor(color(for: item.kind))
+                context.setLineDash(phase: 0, lengths: dash(for: item.kind, size: size))
+                context.beginPath()
+                context.move(to: CGPoint(x: left, y: middle))
+                context.addLine(to: CGPoint(x: left + sampleLength, y: middle))
+                context.strokePath()
+                context.setLineDash(phase: 0, lengths: [])
+            }
 
             if item.kind == .detachedDoor {
                 for tickX in [left, left + sampleLength] {
@@ -325,11 +360,28 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
                 in: context
             )
         }
+
+        rowTop -= rowHeight
+        let noteSize = fittedNoteSize(size: size, availableWidth: availableWidth)
+        drawLabel(
+            PlanLegend.wallEndNote,
+            at: Point2(x: left, y: rowTop - rowHeight / 2 - noteSize / 3),
+            size: noteSize,
+            in: context
+        )
+    }
+
+    /// A size for the note line that keeps it inside the legend band. The labels are measured, so
+    /// the note never runs over the plan.
+    private func fittedNoteSize(size: Double, availableWidth: Double) -> Double {
+        let measured = labelWidth(PlanLegend.wallEndNote, size: size)
+        guard measured > 0 else { return size * 0.85 }
+        return min(size * 0.85, size * availableWidth / measured)
     }
 
     private func color(for kind: PlanLegend.Kind) -> CGColor {
         switch kind {
-        case .wall, .door:
+        case .wall, .wallEnd, .door:
             return CGColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1)
         case .detachedDoor:
             return Self.detachedColor
@@ -348,7 +400,7 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
             return [CGFloat(size * 0.14), CGFloat(size * 0.11)]
         case .passage:
             return [CGFloat(size * 0.28), CGFloat(size * 0.2)]
-        case .wall, .window:
+        case .wall, .wallEnd, .window:
             return []
         }
     }

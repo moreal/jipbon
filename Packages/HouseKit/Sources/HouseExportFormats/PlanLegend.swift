@@ -6,11 +6,15 @@ import HouseDomain
 public enum PlanLegend {
     public enum Kind: String, Sendable, CaseIterable {
         case wall
+        case wallEnd
         case door
         case detachedDoor
         case window
         case passage
     }
+
+    /// The line that sits under the legend and says what a wall-end mark means.
+    public static let wallEndNote = "Each wall runs between two wall-end marks."
 
     public struct Item: Sendable, Equatable {
         public var kind: Kind
@@ -23,7 +27,10 @@ public enum PlanLegend {
     }
 
     public static func items(for plan: FloorPlanModel) -> [Item] {
-        var items = [Item(kind: .wall, label: "Wall")]
+        var items = [
+            Item(kind: .wall, label: "Wall"),
+            Item(kind: .wallEnd, label: "Wall end"),
+        ]
         if plan.doors.contains(where: { !$0.isDetached }) {
             items.append(Item(kind: .door, label: "Door"))
         }
