@@ -48,6 +48,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.moreal.jipbon
+        DEVELOPMENT_TEAM: 4CHAD8222R
+        CODE_SIGN_STYLE: Automatic
         PRODUCT_NAME: HouseScan
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
