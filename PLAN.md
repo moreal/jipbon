@@ -778,7 +778,7 @@ xcodebuild -project HouseScan.xcodeproj -scheme HouseScan -destination 'id=<SIMU
 | 항목 | 현재 상태·권장 기본값 |
 | --- | --- |
 | 출시 이름 | 미확정. HomePlan과 집본은 후보 기록으로만 유지 |
-| 대상 기기 | iOS 17 이상 LiDAR iPhone 우선, iPad UI 최적화는 후속 |
+| 대상 기기 | iOS 17 이상 LiDAR iPhone과 iPad Pro. iPad는 iPhone과 같은 화면을 크기에 맞춰 쓰고, iPad 전용 레이아웃은 후속 (2026-12-15 변경) |
 | 집 범위 | 같은 층에서 한 번에 이어 스캔하는 흐름부터 검증 |
 | 2D 범위 | 기본 구조와 문 기호를 우선 제공, 상세 치수·면적·CAD 편집은 후속 |
 | 저장 | 기기 내 파일 저장, 사용자 선택에 따른 파일 공유 |

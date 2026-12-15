@@ -41,7 +41,7 @@ struct CaptureScreen: View {
         case .unsupported:
             guidance(
                 title: "이 기기에서는 스캔할 수 없습니다",
-                message: "집 구조 스캔은 LiDAR 센서가 있는 iPhone에서만 동작합니다."
+                message: "집 구조 스캔은 LiDAR 센서가 있는 iPhone이나 iPad에서만 동작합니다."
             )
         case .permissionDenied:
             guidance(
