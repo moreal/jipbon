@@ -117,12 +117,19 @@ of the same surface; treat ids as level-local.
 | `id` | string (UUID) | – | no | Surface identifier. |
 | `start` | array of 2 numbers | meter | no | Plan point where the wall begins. |
 | `end` | array of 2 numbers | meter | no | Plan point where the wall ends. |
+| `length` | number | meter | no | Distance from `start` to `end` in the plan. |
 | `baseElevation` | number | meter | no | `z` of the bottom of the wall. |
 | `height` | number | meter | no | Vertical extent. The wall top is at `baseElevation + height`. |
 | `confidence` | string | – | no | `"low"`, `"medium"` or `"high"`, as reported by the scanner. |
 
 There is no wall thickness field: the scanner does not measure wall thickness and this format does
 not invent a value. Any thickness in a drawing is a rendering choice.
+
+`length` exists so that a reader that wants a size does not have to compute one, and so that a
+drawing can print every wall without measuring it. It is the plan distance from `start` to `end`,
+rounded like every other number. `start` and `end` stay authoritative: when a `length` lies more
+than `0.0001` m away from that distance, a reader uses the distance between the two points and the
+wall is what `start` and `end` say.
 
 ### 4.5 opening
 
@@ -221,8 +228,9 @@ A reader with this document alone can draw a floor plan. For each level:
    `Window`, `Opening`. List only the kinds this level contains, and always list `Wall` and
    `Wall end`. Draw the `Wall end` sample as a filled dot, so the legend shows what step 10
    puts on the plan. Under the legend, add the one line
-   `Each wall runs between two wall-end marks.` Label the scale bar, when you draw one, so it is
-   plain that the whole bar is the stated length.
+   `Each wall runs between two wall-end marks.`, and under it the line
+   `The number along each wall is its length in meters.` Label the scale bar, when you draw one,
+   so it is plain that the whole bar is the stated length.
 10. Mark both ends of every wall of `walls`: at the wall's own `start` and its own `end`, draw
     one small filled dot of radius `0.05 m` centred on that point. These are the ends of the wall
     in the document, not the ends of the pieces that step 2 leaves: a wall with a door or a window
@@ -234,6 +242,19 @@ A reader with this document alone can draw a floor plan. For each level:
     wall. Draw no mark for a wall whose `start` and `end` are the same point. The dots are not
     plan lines: keep them in a group of their own, so a program that compares the wall geometry of
     two drawings reads the wall lines alone.
+11. Print the length of every wall of `walls` as a number, so the drawing carries its own
+    measurements. The text is the length of the whole wall in meters with two decimals and the
+    unit `m`, for example `3.42 m`; an opening that cuts the drawn wall in two never shortens it.
+    Place the text at the middle of the wall and move it off the wall line on one consistent
+    side, which is the left of the direction the text reads, far enough that the box of the text
+    clears the wall-end marks of step 10. Turn the text so it runs along the wall, and choose
+    between the two directions of the wall so it never reads upside down: left to right, and
+    bottom to top when the wall is vertical. A drawing prints a label for every wall and never
+    drops one: a wall too short for the usual size gets smaller text instead, down to a floor
+    size below which it stops being legible. Keep the labels in a group of their own,
+    `wall-lengths`, so a program that compares the wall geometry of two drawings reads the wall
+    lines alone. A DXF drawing carries the same number for every wall on a layer of its own,
+    `DIM`, in millimeters as a whole number, for example `3420`, placed and turned the same way.
 
 Wall heights matter only when the reader builds a 3D model: raise each wall from
 `baseElevation` to `baseElevation + height`, and place each opening's lower edge at
@@ -269,8 +290,8 @@ From `examples/one-room.house.json`, abbreviated:
       "id": "level-0",
       "index": 0,
       "walls": [
-        { "id": "A...0001", "start": [0, 0], "end": [4.2, 0], "baseElevation": 0, "height": 2.4, "confidence": "high" },
-        { "id": "A...0002", "start": [4.2, 0], "end": [4.2, 3.1], "baseElevation": 0, "height": 2.4, "confidence": "high" }
+        { "id": "A...0001", "start": [0, 0], "end": [4.2, 0], "length": 4.2, "baseElevation": 0, "height": 2.4, "confidence": "high" },
+        { "id": "A...0002", "start": [4.2, 0], "end": [4.2, 3.1], "length": 3.1, "baseElevation": 0, "height": 2.4, "confidence": "high" }
       ],
       "openings": [
         { "id": "B...0001", "kind": "door", "wallId": "A...0001", "offset": 2.1, "width": 0.9,

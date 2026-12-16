@@ -148,6 +148,7 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         }
 
         drawWallEnds(plan.wallEnds, in: context)
+        drawWallLengths(plan.wallLengths, in: context)
     }
 
     /// A filled dot at both ends of every wall, drawn on top of the plan so it stays visible where
@@ -164,6 +165,47 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
                 )
             )
         }
+    }
+
+    /// Paints the length of every wall beside its middle, turned to read along the wall.
+    ///
+    /// The plan is drawn in meters with y up, so the text needs no flip, only a turn about the
+    /// point its box is centred on. Where the text goes, how big it is and which way it reads all
+    /// come from the rule the SVG and DXF writers share.
+    private func drawWallLengths(_ labels: [WallLengthLabel], in context: CGContext) {
+        for label in labels {
+            guard let placement = WallLengthLayout.placement(for: label) else { continue }
+            guard let line = centeredLine(label.text, size: placement.fontSize) else { continue }
+            let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+
+            context.saveGState()
+            context.translateBy(x: placement.anchor.x, y: placement.anchor.y)
+            context.rotate(by: placement.angle)
+            // The anchor is the middle of the text box, so the run starts half a width back and
+            // its baseline sits about a third of the size below the middle.
+            context.textPosition = CGPoint(x: -width / 2, y: -placement.fontSize * 0.34)
+            CTLineDraw(line, context)
+            context.restoreGState()
+        }
+    }
+
+    /// One run of label text, as a line the plan can draw.
+    private func centeredLine(_ text: String, size: Double) -> CTLine? {
+        let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let attributes: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: CGColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1),
+        ]
+        guard
+            let attributed = CFAttributedStringCreate(
+                nil,
+                text as CFString,
+                attributes as CFDictionary
+            )
+        else {
+            return nil
+        }
+        return CTLineCreateWithAttributedString(attributed)
     }
 
     private func drawScaleBar(in context: CGContext, bounds: FloorPlanModel.Bounds) {
@@ -300,8 +342,8 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         height: Double
     ) {
         let items = PlanLegend.items(for: plan)
-        // The title, one row per item, and one row for the note under the legend.
-        let rows = Double(items.count + 2)
+        // The title, one row per item, and one row for each note under the legend.
+        let rows = Double(items.count + 3)
         let left = band * 0.08
         let availableWidth = band * 0.84
         let availableHeight = height * 0.94
@@ -362,19 +404,36 @@ public struct CoreGraphicsPlanRasterizer: PlanRasterizing {
         }
 
         rowTop -= rowHeight
-        let noteSize = fittedNoteSize(size: size, availableWidth: availableWidth)
+        let noteSize = fittedNoteSize(
+            text: PlanLegend.wallEndNote,
+            size: size,
+            availableWidth: availableWidth
+        )
         drawLabel(
             PlanLegend.wallEndNote,
             at: Point2(x: left, y: rowTop - rowHeight / 2 - noteSize / 3),
             size: noteSize,
             in: context
         )
+
+        rowTop -= rowHeight
+        let lengthNoteSize = fittedNoteSize(
+            text: PlanLegend.wallLengthNote,
+            size: size,
+            availableWidth: availableWidth
+        )
+        drawLabel(
+            PlanLegend.wallLengthNote,
+            at: Point2(x: left, y: rowTop - rowHeight / 2 - lengthNoteSize / 3),
+            size: lengthNoteSize,
+            in: context
+        )
     }
 
     /// A size for the note line that keeps it inside the legend band. The labels are measured, so
     /// the note never runs over the plan.
-    private func fittedNoteSize(size: Double, availableWidth: Double) -> Double {
-        let measured = labelWidth(PlanLegend.wallEndNote, size: size)
+    private func fittedNoteSize(text: String, size: Double, availableWidth: Double) -> Double {
+        let measured = labelWidth(text, size: size)
         guard measured > 0 else { return size * 0.85 }
         return min(size * 0.85, size * availableWidth / measured)
     }

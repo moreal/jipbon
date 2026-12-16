@@ -19,8 +19,12 @@ Output contract:
     swing;
   * `<g id="wall-ends">` with one `<circle class="wall-end">` at each wall's own `start` and
     own `end` (SPEC §5 step 10), in a group of its own so the plan lines stay comparable;
+  * `<g id="wall-lengths">` with one `<text class="wall-length">` per wall, the whole length
+    in meters with two decimals, centred on the middle of the wall, moved off the wall line and
+    turned to read along it without ever being upside down (SPEC §5 step 11);
   * `<g id="legend">` outside the plan, with one sample and one label per symbol the
-    level uses, and the one line under it that says what a wall-end mark means (SPEC §5 step 9).
+    level uses, and the two lines under it that say what a wall-end mark means and what the
+    number along a wall is (SPEC §5 step 9).
 
 Specification references are given as section numbers, `§N`, for section N of SPEC.md.
 """
@@ -49,6 +53,19 @@ ARC_STEPS = 16
 # SPEC §5 step 10: the radius in meters of the filled dot that marks a wall end.
 WALL_END_RADIUS = 0.05
 WALL_END_NOTE = "Each wall runs between two wall-end marks."
+
+# SPEC §5 step 11: the number beside each wall. The clearance is the empty space kept between
+# the wall-end dot and the box of the text, and the two sizes bound how far a short wall may
+# shrink its label. A drawing prints a label for every wall, so it never drops one.
+WALL_LENGTH_CLEARANCE = 0.03
+WALL_LENGTH_MAX_FONT = 0.15
+WALL_LENGTH_MIN_FONT = 0.05
+WALL_LENGTH_ADVANCE = 0.55
+WALL_LENGTH_NOTE = "The number along each wall is its length in meters."
+
+# How far a component of a unit wall direction may sit from zero and still count as that axis, so
+# a wall that is vertical in the drawing reads as vertical.
+WALL_AXIS_TOLERANCE = 1e-6
 
 
 class DocumentError(Exception):
@@ -296,6 +313,7 @@ def level_plan(level):
     return {
         "walls": wall_lines,
         "wall_ends": wall_end_points(axes),
+        "wall_lengths": wall_length_labels(axes),
         "symbols": symbols,
         "detached": detached,
         "leaves": leaves,
@@ -321,6 +339,59 @@ def wall_end_points(axes):
     return ends
 
 
+def wall_length_text(meters):
+    """The length of a wall as a drawing prints it: meters, two decimals, the unit (§5 step 11)."""
+    return f"{meters:.2f} m"
+
+
+def wall_length_labels(axes):
+    """One printed length per wall: which wall, the text, where its box is centred, the angle it
+    reads at and its size (§5 step 11).
+
+    The text runs along its wall and is flipped when it would read the wrong way, so a label never
+    reads upside down. It sits left of the direction it reads, which is one side for every wall,
+    and far enough off the wall line that it clears the wall-end marks of step 10. A short wall
+    shrinks its text instead of losing its label.
+    """
+    labels = []
+    for wall_id, (start, end) in axes.items():
+        length = dist(start, end)
+        if length <= EPS:
+            continue
+        dx = (end[0] - start[0]) / length
+        dy = (end[1] - start[1]) / length
+        if abs(dx) <= WALL_AXIS_TOLERANCE:
+            dx = 0.0
+        if abs(dy) <= WALL_AXIS_TOLERANCE:
+            dy = 0.0
+        if (dy < 0.0) if dx == 0.0 else (dx < 0.0):
+            dx, dy = -dx, -dy
+
+        text = wall_length_text(length)
+        room = length - 2.0 * (WALL_END_RADIUS + WALL_LENGTH_CLEARANCE)
+        if room > 0.0:
+            size = min(
+                WALL_LENGTH_MAX_FONT,
+                max(WALL_LENGTH_MIN_FONT, room / (len(text) * WALL_LENGTH_ADVANCE)),
+            )
+        else:
+            size = WALL_LENGTH_MIN_FONT
+
+        middle = ((start[0] + end[0]) / 2.0, (start[1] + end[1]) / 2.0)
+        off = WALL_END_RADIUS + WALL_LENGTH_CLEARANCE + size / 2.0
+        anchor = (middle[0] - dy * off, middle[1] + dx * off)
+        labels.append(
+            {
+                "id": wall_id,
+                "text": text,
+                "anchor": anchor,
+                "angle": math.degrees(math.atan2(dy, dx)),
+                "size": size,
+            }
+        )
+    return labels
+
+
 def bounds(plan):
     """Plan-coordinate bounds of everything that is drawn."""
     xs = []
@@ -338,6 +409,9 @@ def bounds(plan):
     for _, _, corner in plan["wall_ends"]:
         xs.append(corner[0])
         ys.append(corner[1])
+    for label in plan["wall_lengths"]:
+        xs.append(label["anchor"][0])
+        ys.append(label["anchor"][1])
     if not xs:
         return (0.0, 0.0, 1.0, 1.0)
     return (min(xs), min(ys), max(xs), max(ys))
@@ -394,7 +468,8 @@ def render(plan):
     rows = legend_rows(plan)
     legend_row = 0.3
     # The title, one row per sample, and one row for the line under the legend.
-    legend_height = legend_row * (len(rows) + 2) + 0.2
+    # The title, one row per sample, and one row for each line under the legend.
+    legend_height = legend_row * (len(rows) + 3) + 0.2
     height = max_y - min_y + legend_height
 
     out = []
@@ -415,6 +490,7 @@ def render(plan):
         ".passage[data-detached='true']{stroke:#c62828;stroke-dasharray:0.04 0.03}"
         ".span-tick,.legend-tick{stroke:#c62828;stroke-width:0.02}"
         ".wall-end{fill:#222;stroke:none}"
+        ".wall-length{fill:#333;font-family:sans-serif;text-anchor:middle}"
         ".legend-label{font:0.14px sans-serif;fill:#333}"
         ".legend-note{fill:#333}"
         ".legend-wall{stroke:#222;stroke-width:0.02}"
@@ -456,6 +532,20 @@ def render(plan):
             out.append(
                 f'<circle class="wall-end" data-wall="{escape(wall_id)}" data-end="{side}"'
                 f' cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(WALL_END_RADIUS)}"/>'
+            )
+        out.append("</g>")
+
+    if plan["wall_lengths"]:
+        out.append('<g id="wall-lengths">')
+        for label in plan["wall_lengths"]:
+            anchor_x, anchor_y = label["anchor"]
+            out.append(
+                f'<text class="wall-length" data-id="{escape(label["id"])}"'
+                f' transform="translate({fmt(anchor_x)},{fmt(anchor_y)})'
+                f' rotate({fmt(label["angle"])}) scale(1,-1)"'
+                f' font-size="{fmt(label["size"])}" font-family="sans-serif"'
+                f' text-anchor="middle" dominant-baseline="middle">'
+                f"{escape(label['text'])}</text>"
             )
         out.append("</g>")
 
@@ -501,6 +591,13 @@ def render(plan):
     out.append(
         f'<text class="legend-note" x="{fmt(min_x)}" y="{fmt(note_y)}"'
         f' font-size="{fmt(note_font)}" font-family="sans-serif">{escape(WALL_END_NOTE)}</text>'
+    )
+    length_note_y = legend_top + legend_row * (len(rows) + 2)
+    length_note_font = min(0.12, width / (len(WALL_LENGTH_NOTE) * 0.55))
+    out.append(
+        f'<text class="legend-note" x="{fmt(min_x)}" y="{fmt(length_note_y)}"'
+        f' font-size="{fmt(length_note_font)}" font-family="sans-serif">'
+        f"{escape(WALL_LENGTH_NOTE)}</text>"
     )
     out.append("</g>")
     out.append("</svg>")

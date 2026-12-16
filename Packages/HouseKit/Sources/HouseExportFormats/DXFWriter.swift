@@ -9,7 +9,12 @@ public enum DXFWriter {
         case door = "DOOR"
         case window = "WINDOW"
         case opening = "OPENING"
+        case dimension = "DIM"
     }
+
+    /// The height in meters of the text of a length label, which the layer writes in millimeters.
+    /// It is the size the drawings use for a wall long enough to hold the usual text.
+    private static let textHeight = WallLengthLayout.maximumFontSize
 
     public static func write(_ plan: FloorPlanModel) -> String {
         var output = ""
@@ -27,15 +32,48 @@ public enum DXFWriter {
         pair(1, "AC1009", into: &output)
         pair(9, "$LUNITS", into: &output)
         pair(70, "2", into: &output)
+        let extent = extents(of: plan)
         pair(9, "$EXTMIN", into: &output)
-        pair(10, millimeters(plan.bounds.min.x), into: &output)
-        pair(20, millimeters(plan.bounds.min.y), into: &output)
+        pair(10, millimeters(extent.min.x), into: &output)
+        pair(20, millimeters(extent.min.y), into: &output)
         pair(30, "0", into: &output)
         pair(9, "$EXTMAX", into: &output)
-        pair(10, millimeters(plan.bounds.max.x), into: &output)
-        pair(20, millimeters(plan.bounds.max.y), into: &output)
+        pair(10, millimeters(extent.max.x), into: &output)
+        pair(20, millimeters(extent.max.y), into: &output)
         pair(30, "0", into: &output)
         pair(0, "ENDSEC", into: &output)
+    }
+
+    /// The plan bounds widened to hold the length labels, so a CAD program that zooms to the
+    /// drawing extents still shows every number.
+    private static func extents(of plan: FloorPlanModel) -> FloorPlanModel.Bounds {
+        var lowest = plan.bounds.min
+        var highest = plan.bounds.max
+        for label in plan.wallLengths {
+            guard let placement = WallLengthLayout.placement(for: label) else { continue }
+            // The text runs along its wall, so its box leans the way the wall leans. The writers
+            // cannot measure text, so it takes the width the writers estimate for it.
+            let halfWidth = Double(label.text.count) * WallLengthLayout.meanAdvance
+                * placement.fontSize / 2
+            let halfHeight = placement.fontSize / 2
+            let along = placement.direction
+            let across = Point2(x: -along.y, y: along.x)
+            for widthSign in [-1.0, 1.0] {
+                for heightSign in [-1.0, 1.0] {
+                    let corner = Point2(
+                        x: placement.anchor.x + (along.x * widthSign * halfWidth
+                            + across.x * heightSign * halfHeight),
+                        y: placement.anchor.y + (along.y * widthSign * halfWidth
+                            + across.y * heightSign * halfHeight)
+                    )
+                    lowest.x = min(lowest.x, corner.x)
+                    lowest.y = min(lowest.y, corner.y)
+                    highest.x = max(highest.x, corner.x)
+                    highest.y = max(highest.y, corner.y)
+                }
+            }
+        }
+        return FloorPlanModel.Bounds(min: lowest, max: highest)
     }
 
     private static func appendTables(to output: inout String) {
@@ -74,8 +112,37 @@ public enum DXFWriter {
             line(from: swing.hinge, to: swing.leafEnd, layer: .door, into: &output)
             arc(of: swing, into: &output)
         }
+        for label in plan.wallLengths {
+            dimension(of: label, into: &output)
+        }
 
         pair(0, "ENDSEC", into: &output)
+    }
+
+    /// One TEXT entity per wall: the whole wall's length, as whole millimeters, centred on the
+    /// middle of the wall, lifted off the wall line and turned to read along it.
+    ///
+    /// The text is not shrunk for a short wall, unlike the SVG and PNG drawings: a CAD program
+    /// scales its own annotations, and one height keeps the layer uniform.
+    private static func dimension(of label: WallLengthLabel, into output: inout String) {
+        guard let placement = WallLengthLayout.placement(for: label) else { return }
+        let text = String(Int((label.length * 1000).rounded()))
+        let anchor = Point2(x: placement.anchor.x, y: placement.anchor.y)
+
+        pair(0, "TEXT", into: &output)
+        pair(8, Layer.dimension.rawValue, into: &output)
+        pair(10, millimeters(anchor.x), into: &output)
+        pair(20, millimeters(anchor.y), into: &output)
+        pair(30, "0", into: &output)
+        pair(40, millimeters(textHeight), into: &output)
+        pair(1, text, into: &output)
+        pair(50, degrees(placement.angle), into: &output)
+        // Centred on the middle of the wall, vertically too, so the number grows either way.
+        pair(72, "1", into: &output)
+        pair(11, millimeters(anchor.x), into: &output)
+        pair(21, millimeters(anchor.y), into: &output)
+        pair(31, "0", into: &output)
+        pair(73, "2", into: &output)
     }
 
     private static func line(
@@ -134,7 +201,8 @@ public enum DXFWriter {
             return "5"
         case .opening:
             return "8"
+        case .dimension:
+            return "3"
         }
     }
 }
-

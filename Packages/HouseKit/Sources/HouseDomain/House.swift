@@ -91,6 +91,14 @@ extension House {
             self.height = height
             self.confidence = confidence
         }
+
+        /// The length of the wall in meters: the plan distance from `start` to `end`.
+        ///
+        /// An opening cuts the drawn wall into pieces but never changes this value, and the two
+        /// ends stay authoritative. Every length the app prints about a wall comes from here.
+        public var length: Double {
+            hypot(end.x - start.x, end.y - start.y)
+        }
     }
 
     public struct Opening: Sendable, Equatable {

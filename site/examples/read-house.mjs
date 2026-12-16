@@ -19,11 +19,8 @@ for (const level of house.levels) {
 		level.openings.filter((opening) => opening.kind === kind).length;
 	let longest = null;
 	for (const wall of level.walls) {
-		const length = Math.hypot(
-			wall.end[0] - wall.start[0],
-			wall.end[1] - wall.start[1],
-		);
-		if (longest === null || length > longest.length) longest = { wall, length };
+		// wall.length는 벽 길이(미터)다. start와 end 거리를 다시 계산하지 않아도 된다.
+		if (longest === null || wall.length > longest.length) longest = wall;
 	}
 
 	console.log(`level ${level.index} (${level.id})`);
@@ -31,6 +28,6 @@ for (const level of house.levels) {
 	console.log(`  doors: ${countOf("door")}`);
 	console.log(`  windows: ${countOf("window")}`);
 	console.log(
-		`  longest wall: ${longest ? `${longest.wall.id} ${longest.length.toFixed(2)} m` : "none"}`,
+		`  longest wall: ${longest ? `${longest.id} ${longest.length.toFixed(2)} m` : "none"}`,
 	);
 }

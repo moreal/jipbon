@@ -53,6 +53,7 @@ public enum HouseJSONWriter {
             "id": .string(wall.id.uuidString),
             "start": point(wall.start),
             "end": point(wall.end),
+            "length": .number(wall.length),
             "baseElevation": .number(wall.baseElevation),
             "height": .number(wall.height),
             "confidence": .string(wall.confidence.rawValue),

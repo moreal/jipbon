@@ -49,6 +49,7 @@ let package = Package(
                 "HouseInfrastructure",
                 "HouseApplication",
                 "HouseDomain",
+                "HouseExportFormats",
                 "HouseTestFixtures",
             ]
         ),

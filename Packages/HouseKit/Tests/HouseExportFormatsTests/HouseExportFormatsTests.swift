@@ -203,4 +203,91 @@ final class HouseExportFormatsTests: XCTestCase {
         return documents
     }
 
+    func testHouseJSONGivesEveryWallItsLength() throws {
+        let text = json(of: oneRoomHouse())
+        let document = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        )
+        XCTAssertEqual(
+            document["version"] as? String,
+            "1.0",
+            "a new required field does not change a version that was never released"
+        )
+
+        var walls = 0
+        for level in try XCTUnwrap(document["levels"] as? [[String: Any]]) {
+            for wall in try XCTUnwrap(level["walls"] as? [[String: Any]]) {
+                walls += 1
+                let start = try XCTUnwrap(planPoint(wall["start"]))
+                let end = try XCTUnwrap(planPoint(wall["end"]))
+                let length = try XCTUnwrap(wall["length"] as? NSNumber).doubleValue
+                XCTAssertEqual(
+                    length,
+                    hypot(end[0] - start[0], end[1] - start[1]),
+                    accuracy: 1e-4,
+                    "a wall states a length that is not the distance from its start to its end"
+                )
+            }
+        }
+        XCTAssertEqual(walls, 4)
+        XCTAssertEqual(occurrences(of: #""length": 4.2"#, in: text), 2)
+        XCTAssertEqual(occurrences(of: #""length": 3.1"#, in: text), 2)
+    }
+
+    func testSchemaRequiresAWallLengthAndBothExamplesCarryIt() throws {
+        let schemaURL = Self.examplesDirectory
+            .deletingLastPathComponent()
+            .appendingPathComponent("house.schema.json")
+        let schema = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: schemaURL)) as? [String: Any]
+        )
+        let definitions = try XCTUnwrap(schema["$defs"] as? [String: Any])
+        let wallDefinition = try XCTUnwrap(definitions["wall"] as? [String: Any])
+        let required = try XCTUnwrap(wallDefinition["required"] as? [String])
+        let properties = try XCTUnwrap(wallDefinition["properties"] as? [String: Any])
+        XCTAssertTrue(required.contains("length"), "the schema does not require a wall length")
+        let lengthProperty = try XCTUnwrap(properties["length"] as? [String: Any])
+        XCTAssertEqual(lengthProperty["type"] as? String, "number", "a wall length is not a number")
+
+        for name in ["one-room", "two-rooms"] {
+            let url = Self.examplesDirectory.appendingPathComponent("\(name).house.json")
+            let document = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+            )
+            XCTAssertEqual(document["version"] as? String, "1.0", "\(name) changes the version")
+
+            var walls = 0
+            for level in try XCTUnwrap(document["levels"] as? [[String: Any]]) {
+                for wall in try XCTUnwrap(level["walls"] as? [[String: Any]]) {
+                    walls += 1
+                    for key in wall.keys {
+                        XCTAssertNotNil(
+                            properties[key],
+                            "\(name) carries \(key), which the schema does not accept"
+                        )
+                    }
+                    for key in required {
+                        XCTAssertNotNil(wall[key], "\(name) leaves \(key) out of a wall")
+                    }
+                    let start = try XCTUnwrap(planPoint(wall["start"]))
+                    let end = try XCTUnwrap(planPoint(wall["end"]))
+                    let length = try XCTUnwrap(wall["length"] as? NSNumber).doubleValue
+                    XCTAssertEqual(
+                        length,
+                        hypot(end[0] - start[0], end[1] - start[1]),
+                        accuracy: 1e-4,
+                        "\(name) states a length that is not the distance from its start to its end"
+                    )
+                }
+            }
+            XCTAssertGreaterThan(walls, 0, "\(name) has no wall to check")
+        }
+    }
+
+    private func planPoint(_ value: Any?) -> [Double]? {
+        guard let items = value as? [Any] else { return nil }
+        let values = items.compactMap { ($0 as? NSNumber)?.doubleValue }
+        return values.count == items.count ? values : nil
+    }
+
 }

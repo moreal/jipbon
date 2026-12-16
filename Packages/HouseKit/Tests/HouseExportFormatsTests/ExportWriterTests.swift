@@ -112,13 +112,13 @@ extension HouseExportFormatsTests {
     func testDXFUsesOnlyDeclaredLayers() throws {
         let dxf = DXFWriter.write(try twoRoomsPlan())
         let declared = Set(DXFText.layerNames(in: dxf))
-        XCTAssertEqual(declared, ["WALL", "DOOR", "WINDOW", "OPENING"])
+        XCTAssertEqual(declared, ["WALL", "DOOR", "WINDOW", "OPENING", "DIM"])
         XCTAssertTrue(dxf.contains("HEADER"))
 
         let entities = DXFText.entities(in: dxf)
         XCTAssertFalse(entities.isEmpty)
         for entity in entities {
-            XCTAssertTrue(["LINE", "ARC"].contains(entity.type), entity.type)
+            XCTAssertTrue(["LINE", "ARC", "TEXT"].contains(entity.type), entity.type)
             let layer = entity.value(8)
             XCTAssertNotNil(layer, "\(entity.type) has no layer")
             XCTAssertTrue(declared.contains(layer ?? ""), "\(entity.type) sits on \(layer ?? "no layer")")

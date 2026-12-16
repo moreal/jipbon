@@ -356,7 +356,7 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
       "index": 0,
       "walls": [
         { "id": "A1...", "start": [0.0, 0.0], "end": [4.2, 0.0],
-          "baseElevation": 0.0, "height": 2.4, "confidence": "high" }
+          "length": 4.2, "baseElevation": 0.0, "height": 2.4, "confidence": "high" }
       ],
       "openings": [
         { "id": "B2...", "kind": "door", "wallId": "A1...",
@@ -385,6 +385,10 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 - `objects`. RoomPlan이 인식한 가구와 설비의 경계 상자다. 꾸미기용 가구 배치가 아니다.
 - `id`. RoomPlan이 준 UUID를 그대로 쓴다. 같은 스캔을 다시 내보내도 같은 `id`가 나온다.
 
+**벽 길이.**
+
+`walls`의 모든 벽은 `length`를 필수 필드로 갖는다. 값은 `start`에서 `end`까지의 평면 거리이며 단위는 미터다. 다른 숫자와 같은 네 자리 반올림 규칙을 따른다. 다른 프로그램이 거리를 계산하지 않고도 벽의 크기를 읽고 도면에 숫자를 찍을 수 있게 하려고 넣는다. `start`와 `end`가 기준이며, `length`가 그 거리와 0.0001 m 넘게 어긋나면 읽는 프로그램은 두 점 사이 거리를 쓴다.
+
 **버전과 확장.**
 
 - `version`은 `주.부` 형식이다. 필드 추가는 부 버전을 올린다. 필드 삭제나 의미 변경은 주 버전을 올린다.
@@ -399,11 +403,11 @@ Clean Architecture를 따른다. 의존은 바깥 계층에서 안쪽 계층으�
 | --- | --- | --- |
 | `house.json` | 다른 프로그램과 AI가 읽는 구조 데이터 | `House`를 JSON으로 인코딩. 키 순서를 고정 |
 | `plan.svg` | 브라우저, 벡터 편집기, AI | `FloorPlanModel`에서 생성. `viewBox` 단위는 미터 |
-| `plan.dxf` | CAD 프로그램 | ASCII DXF R12. `LINE`과 `ARC`만 사용. 레이어는 `WALL`, `DOOR`, `WINDOW`, `OPENING`. 좌표 단위는 밀리미터. 건축·인테리어 CAD 도면의 관례를 따른 판단이다 |
+| `plan.dxf` | CAD 프로그램 | ASCII DXF R12. `LINE`, `ARC`, `TEXT`를 사용. 레이어는 `WALL`, `DOOR`, `WINDOW`, `OPENING`, `DIM`. `DIM`은 벽 길이를 밀리미터 정수로 적은 `TEXT`다. 좌표 단위는 밀리미터. 건축·인테리어 CAD 도면의 관례를 따른 판단이다 |
 | `plan.png` | 이미지를 받는 AI, 빠른 확인 | 평면도 뷰를 고정 해상도로 렌더링. 축척 막대 포함 |
 | `model.usdz` | Apple 기기, Blender | `CapturedStructure.export`. 저장된 파일을 복사 [S9][S12] |
 | `model.obj` | 대부분의 3D 프로그램 | 아래 prototype으로 방법을 정함 |
-| `README.md` | AI와 사람 | 파일 구성, 좌표 규칙, 방·벽·문 개수와 치수 요약, 명세 링크 |
+| `README.md` | AI와 사람 | 파일 구성, 좌표 규칙, 방·벽·문 개수, 층별 벽 길이 표, 명세 링크 |
 | `source/roomplan.json` | 디버깅, RoomPlan을 직접 쓰는 개발자 | `CapturedStructure`의 Codable 출력. 명세 밖이며 형식 유지를 약속하지 않음 |
 
 **OBJ 생성 방법은 prototype으로 정한다.** 두 후보를 Task 7 시작 시 비교한다.

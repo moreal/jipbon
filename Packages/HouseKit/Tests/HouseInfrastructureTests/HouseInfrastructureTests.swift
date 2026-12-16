@@ -3,6 +3,7 @@ import ImageIO
 import XCTest
 
 import HouseDomain
+import HouseExportFormats
 import HouseInfrastructure
 import HouseTestFixtures
 
@@ -95,6 +96,55 @@ final class HouseInfrastructureTests: XCTestCase {
         )
         XCTAssertEqual(height, wantedHeight)
         XCTAssertLessThan(height, CoreGraphicsPlanRasterizer.longSide)
+    }
+
+    func testPNGDrawsTheLengthOfEveryWallBesideIt() throws {
+        let house = HouseBuilder.build(
+            scene: HouseTestFixtures.OneRoom.scene,
+            overrides: [],
+            info: HouseTestFixtures.OneRoom.summary
+        )
+        let level = try XCTUnwrap(house.levels.first)
+        let plan = FloorPlanProjector.project(level)
+        let pixels = try PlanPixels(png: CoreGraphicsPlanRasterizer().png(for: plan), plan: plan)
+
+        XCTAssertEqual(plan.wallLengths.count, level.walls.count, "a wall has no length to print")
+        for label in plan.wallLengths {
+            let placement = try XCTUnwrap(WallLengthLayout.placement(for: label))
+            let width = Double(label.text.count) * WallLengthLayout.meanAdvance * placement.fontSize
+            let ink = pixels.darkPixels(
+                around: placement.anchor,
+                halfWidth: width / 2,
+                halfHeight: placement.fontSize / 2
+            )
+            XCTAssertGreaterThan(
+                ink,
+                0,
+                "no number is drawn beside wall \(label.wallID)"
+            )
+        }
+
+        // The label of the north wall sits outside the room, so the same box on the other side of
+        // that wall is empty: the number belongs to the wall, not to the middle of the plan.
+        let north = try XCTUnwrap(
+            plan.wallLengths.first { $0.wallID == HouseTestFixtures.OneRoom.wallNorth }
+        )
+        let northPlacement = try XCTUnwrap(WallLengthLayout.placement(for: north))
+        let across = northPlacement.anchor.y - north.anchor.y
+        let mirrored = Point2(
+            x: northPlacement.anchor.x,
+            y: northPlacement.anchor.y - 2 * across
+        )
+        XCTAssertEqual(
+            pixels.darkPixels(
+                around: mirrored,
+                halfWidth: Double(north.text.count) * WallLengthLayout.meanAdvance
+                    * northPlacement.fontSize / 2,
+                halfHeight: northPlacement.fontSize / 2
+            ),
+            0,
+            "the number beside a wall is drawn on both sides of it"
+        )
     }
 
     func testScaleBarLabelStatesTheWholeBar() {
@@ -212,6 +262,31 @@ final class HouseInfrastructureTests: XCTestCase {
             let start = (pixelY * width + pixelX) * 4
             let total = Int(pixels[start]) + Int(pixels[start + 1]) + Int(pixels[start + 2])
             return total / 3
+        }
+
+        /// How many pixels darker than paper sit in a box of plan meters around a plan point.
+        func darkPixels(around center: Point2, halfWidth: Double, halfHeight: Double) -> Int {
+            // Row 0 of a bitmap is the top of the image, while the plan y axis points up, so the
+            // row of a plan point is counted down from the height.
+            func row(of planY: Double) -> Int {
+                Int((Double(height) - 1 - (offsetY + planY * scale)).rounded())
+            }
+            let left = Int((offsetX + (center.x - halfWidth) * scale).rounded(.down))
+            let right = Int((offsetX + (center.x + halfWidth) * scale).rounded(.up))
+            let bottom = min(row(of: center.y - halfHeight), row(of: center.y + halfHeight))
+            let top = max(row(of: center.y - halfHeight), row(of: center.y + halfHeight))
+            var count = 0
+            for pixelY in bottom...max(bottom, top) {
+                for pixelX in left...max(left, right) {
+                    guard pixelX >= 0, pixelX < width, pixelY >= 0, pixelY < height else { continue }
+                    let start = (pixelY * width + pixelX) * 4
+                    let total = Int(pixels[start]) + Int(pixels[start + 1]) + Int(pixels[start + 2])
+                    if total / 3 < 160 {
+                        count += 1
+                    }
+                }
+            }
+            return count
         }
 
     }

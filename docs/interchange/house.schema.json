@@ -82,11 +82,15 @@
     "wall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "start", "end", "baseElevation", "height", "confidence"],
+      "required": ["id", "start", "end", "length", "baseElevation", "height", "confidence"],
       "properties": {
         "id": { "$ref": "#/$defs/identifier" },
         "start": { "$ref": "#/$defs/planPoint" },
         "end": { "$ref": "#/$defs/planPoint" },
+        "length": {
+          "description": "Meters from start to end. Equal to that distance within 0.0001; start and end are authoritative.",
+          "type": "number"
+        },
         "baseElevation": { "type": "number" },
         "height": { "type": "number" },
         "confidence": { "enum": ["low", "medium", "high"] },

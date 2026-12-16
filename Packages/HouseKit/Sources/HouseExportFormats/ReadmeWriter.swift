@@ -107,6 +107,12 @@ public enum ReadmeWriter {
             "- Plan size: \(meter(size.width)) by \(meter(size.height))",
         ]
         lines.append(longestWallLine(of: walls))
+        lines += ["", "## Walls", ""]
+        lines += wallTables(of: house)
+        if let note = labelNote(files: files) {
+            lines.append("")
+            lines.append(note)
+        }
         lines += ["", "## Doors", ""]
         lines += doors.isEmpty ? ["No door was recognized."] : doors.map(doorLine)
         return lines.joined(separator: "\n") + "\n"
@@ -150,11 +156,11 @@ public enum ReadmeWriter {
     }
 
     private static func longestWallLine(of walls: [House.Wall]) -> String {
-        guard let longest = walls.map(length(of:)).max() else {
+        guard let longest = walls.map(\.length).max() else {
             return "- Longest wall: none, because the document has no wall"
         }
         let tied = walls
-            .filter { abs(length(of: $0) - longest) <= tieTolerance }
+            .filter { abs($0.length - longest) <= tieTolerance }
             .sorted { $0.id.uuidString < $1.id.uuidString }
         guard tied.count > 1 else {
             return "- Longest wall: \(tied[0].id.uuidString) at \(meter(longest))"
@@ -164,6 +170,56 @@ public enum ReadmeWriter {
     }
 
     private static let tieTolerance = 1e-6
+
+    /// One table per level: the id of every wall and its length in meters, exactly as house.json
+    /// states them.
+    private static func wallTables(of house: House) -> [String] {
+        guard !house.levels.isEmpty else {
+            return ["The document has no level, so it has no wall."]
+        }
+        var lines: [String] = []
+        for level in house.levels {
+            if !lines.isEmpty {
+                lines.append("")
+            }
+            lines.append("### \(level.id)")
+            lines.append("")
+            lines.append("| Wall | Length (m) |")
+            lines.append("| --- | --- |")
+            for wall in level.walls {
+                lines.append("| \(wall.id.uuidString) | \(NumberText.text(wall.length)) |")
+            }
+        }
+        return lines
+    }
+
+    /// The sentence that says the drawings carry the same numbers. It names only the drawing
+    /// files this export holds: an export of house.json alone draws nothing.
+    private static func labelNote(files: [ExportFile]) -> String? {
+        let names = files.map(\.name)
+        let meters = names.filter { $0.hasSuffix(".svg") || $0.hasSuffix(".png") }
+        let millimeters = names.filter { $0.hasSuffix(".dxf") }
+        var clauses: [String] = []
+        if !meters.isEmpty {
+            clauses.append("meters in " + listed(meters))
+        }
+        if !millimeters.isEmpty {
+            clauses.append(
+                "millimeters in " + listed(millimeters) + " on layer \(tick)DIM\(tick)"
+            )
+        }
+        guard !clauses.isEmpty else { return nil }
+        return "Each drawing labels every wall with its length: "
+            + clauses.joined(separator: ", and ") + "."
+    }
+
+    /// File names as one English list, each in backticks.
+    private static func listed(_ names: [String]) -> String {
+        let quoted = names.map { "\(tick)\($0)\(tick)" }
+        guard let last = quoted.last else { return "" }
+        guard quoted.count > 1 else { return last }
+        return quoted.dropLast().joined(separator: ", ") + " and " + last
+    }
 
     private static func doorLine(_ door: House.Opening) -> String {
         let swing: String
@@ -188,10 +244,6 @@ public enum ReadmeWriter {
         }
         guard lowest.x <= highest.x, lowest.y <= highest.y else { return (0, 0) }
         return (highest.x - lowest.x, highest.y - lowest.y)
-    }
-
-    private static func length(of wall: House.Wall) -> Double {
-        hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y)
     }
 
     private static func meter(_ value: Double) -> String {

@@ -17,7 +17,7 @@ public enum SVGWriter {
     private static let detachedTick = 0.06
     /// The radius in meters of the filled dot that marks a wall end. The PNG rasterizer draws the
     /// same dot, so both drawings carry one style.
-    public static let wallEndRadius = 0.05
+    public static var wallEndRadius: Double { WallLengthLayout.wallEndRadius }
 
     public static func write(_ plan: FloorPlanModel) -> String {
         let bounds = plan.bounds
@@ -27,7 +27,7 @@ public enum SVGWriter {
         let left = bounds.min.x - margin - legendWidth
         let top = -bounds.max.y - margin
         let planBottom = -bounds.min.y + margin
-        let legendBottom = top + legendMetrics(legendWidth).row * Double(items.count + 2) + margin
+        let legendBottom = top + legendMetrics(legendWidth).row * Double(items.count + 3) + margin
         let box = [
             left,
             top,
@@ -71,6 +71,7 @@ public enum SVGWriter {
             output += arcPath(of: swing, id: door.id)
         }
         output += wallEnds(plan.wallEnds)
+        output += wallLengths(plan.wallLengths)
 
         output += "</g>\n"
         output += legend(items, left: left, top: top, width: legendWidth)
@@ -90,6 +91,7 @@ public enum SVGWriter {
         ".door[data-detached=\"true\"] { stroke: #c62828; stroke-width: 0.02; stroke-dasharray: 0.04 0.03; }",
         ".door-tick { stroke: #c62828; stroke-width: 0.02; }",
         ".wall-end { fill: #222222; stroke: none; }",
+        ".wall-length { fill: #333333; }",
         ".legend-title { fill: #333333; }",
         ".legend-label { fill: #333333; }",
         ".legend-note { fill: #333333; }",
@@ -118,6 +120,50 @@ public enum SVGWriter {
         }
         output += "</g>\n"
         return output
+    }
+
+    /// The length of every wall, in a group of their own: a program that compares wall geometry
+    /// reads the wall lines and never these numbers.
+    ///
+    /// Unlike the screen, a drawing prints a label for every wall: a wall too short for the usual
+    /// text gets smaller text instead of no text at all.
+    private static func wallLengths(_ labels: [WallLengthLabel]) -> String {
+        var rows = ""
+        for label in labels {
+            guard let placement = WallLengthLayout.placement(for: label) else { continue }
+            rows += placedText(
+                className: "wall-length",
+                id: label.wallID,
+                at: placement.anchor,
+                angle: placement.angle,
+                size: placement.fontSize,
+                label.text
+            )
+        }
+        guard !rows.isEmpty else { return "" }
+        return "<g id=\"wall-lengths\">\n" + rows + "</g>\n"
+    }
+
+    /// Text centred on one plan point and turned to read along a wall.
+    ///
+    /// The group around it flips the y axis, so a text element there would read upside down. The
+    /// scale(1,-1) inside this transform turns the glyphs back up again, and the rotate() before
+    /// it makes them run along the wall.
+    private static func placedText(
+        className: String,
+        id: UUID,
+        at position: Point2,
+        angle: Double,
+        size: Double,
+        _ body: String
+    ) -> String {
+        let degrees = angle * 180 / Double.pi
+        return "  <text class=\"\(className)\" data-id=\"\(id.uuidString)\""
+            + " transform=\"translate(\(NumberText.text(position.x)),"
+            + "\(NumberText.text(position.y))) rotate(\(NumberText.text(degrees)))"
+            + " scale(1,-1)\""
+            + " font-size=\"\(NumberText.text(size))\" font-family=\"sans-serif\""
+            + " text-anchor=\"middle\" dominant-baseline=\"middle\">\(body)</text>\n"
     }
 
     private static func circle(
@@ -222,12 +268,20 @@ public enum SVGWriter {
             )
         }
         rowY += metrics.row
-        let note = noteFont(for: width)
+        let note = noteFont(for: width, text: PlanLegend.wallEndNote)
         output += text(
             className: "legend-note",
             at: Point2(x: sampleStart, y: rowY + note * 0.35),
             size: note,
             PlanLegend.wallEndNote
+        )
+        rowY += metrics.row
+        let lengthNote = noteFont(for: width, text: PlanLegend.wallLengthNote)
+        output += text(
+            className: "legend-note",
+            at: Point2(x: sampleStart, y: rowY + lengthNote * 0.35),
+            size: lengthNote,
+            PlanLegend.wallLengthNote
         )
         output += "</g>\n"
         return output
@@ -269,9 +323,9 @@ public enum SVGWriter {
     /// A size for the note line that keeps it inside the legend column, so it never runs over the
     /// plan. The SVG writer cannot measure text, so this estimates the mean advance of a lowercase
     /// sans-serif run and caps the size to fit that estimate.
-    private static func noteFont(for width: Double) -> Double {
+    private static func noteFont(for width: Double, text: String) -> Double {
         let available = width * 0.86
-        let widest = Double(PlanLegend.wallEndNote.count) * 0.55
+        let widest = Double(text.count) * WallLengthLayout.meanAdvance
         return min(width * 0.064 * 0.85, available / max(widest, 1))
     }
 

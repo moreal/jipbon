@@ -16,6 +16,9 @@ public enum PlanLegend {
     /// The line that sits under the legend and says what a wall-end mark means.
     public static let wallEndNote = "Each wall runs between two wall-end marks."
 
+    /// The second line under the legend: what the number printed along a wall is.
+    public static let wallLengthNote = "The number along each wall is its length in meters."
+
     public struct Item: Sendable, Equatable {
         public var kind: Kind
         public var label: String
