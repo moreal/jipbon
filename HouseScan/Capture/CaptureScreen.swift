@@ -4,6 +4,7 @@ import UIKit
 struct CaptureScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var model: CaptureViewModel
     @State private var showsResult = false
     private let makeResultViewModel: @MainActor (UUID) -> ResultViewModel
@@ -67,20 +68,37 @@ struct CaptureScreen: View {
     private var camera: some View {
         ZStack(alignment: .top) {
             RoomCaptureContainer(camera: model.cameraView)
-            if model.state == .trackingInterrupted {
-                Text(
-                    """
-                    카메라 위치를 잃었습니다. 이전 위치를 다시 인식하면 이어서 스캔합니다. \
-                    이어갈 수 없으면 '전체 완료'로 완료된 방을 저장하거나 '취소'로 그만두세요.
-                    """
-                )
-                .font(.callout)
-                .multilineTextAlignment(.center)
-                .padding()
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .padding()
+            VStack(spacing: 12) {
+                if model.state == .trackingInterrupted {
+                    Text(
+                        """
+                        카메라 위치를 잃었습니다. 이전 위치를 다시 인식하면 이어서 스캔합니다. \
+                        이어갈 수 없으면 '전체 완료'로 완료된 방을 저장하거나 '취소'로 그만두세요.
+                        """
+                    )
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                }
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if model.isScanSupported {
+                        MiniPlanCard(
+                            livePlan: model.livePlan,
+                            isDimmed: model.state == .trackingInterrupted,
+                            side: miniPlanSide
+                        )
+                    }
+                }
             }
+            .padding()
         }
+    }
+
+    /// A phone gets a small card, an iPad a larger one. Both sit above the buttons.
+    private var miniPlanSide: CGFloat {
+        horizontalSizeClass == .regular ? 220 : 160
     }
 
     private var controls: some View {

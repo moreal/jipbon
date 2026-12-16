@@ -45,6 +45,7 @@ public enum FloorPlanProjector {
             doors: doors,
             windows: windows,
             passages: passages,
+            wallLengths: level.wallLengthLabels,
             bounds: extent.bounds
         )
     }

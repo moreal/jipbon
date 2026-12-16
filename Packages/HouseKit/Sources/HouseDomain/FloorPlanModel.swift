@@ -118,6 +118,8 @@ public struct FloorPlanModel: Sendable, Equatable {
     public var doors: [Door]
     public var windows: [Opening]
     public var passages: [Opening]
+    /// The whole length of every wall of the level, for a screen that labels its walls.
+    public var wallLengths: [WallLengthLabel]
     public var bounds: Bounds
 
     public init(
@@ -128,6 +130,7 @@ public struct FloorPlanModel: Sendable, Equatable {
         doors: [Door] = [],
         windows: [Opening] = [],
         passages: [Opening] = [],
+        wallLengths: [WallLengthLabel] = [],
         bounds: Bounds = Bounds(min: Point2(x: 0, y: 0), max: Point2(x: 0, y: 0))
     ) {
         self.levelID = levelID
@@ -137,6 +140,7 @@ public struct FloorPlanModel: Sendable, Equatable {
         self.doors = doors
         self.windows = windows
         self.passages = passages
+        self.wallLengths = wallLengths
         self.bounds = bounds
     }
 }

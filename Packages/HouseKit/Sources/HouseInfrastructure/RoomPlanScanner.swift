@@ -13,11 +13,20 @@ import HouseDomain
 public final class RoomPlanScanner: NSObject, RoomScanning {
     public var isSupported: Bool { RoomCaptureSession.isSupported }
     public var events: AsyncStream<ScannerEvent> { eventStream }
+    public var liveUpdates: AsyncStream<ScanLiveUpdate> { liveStream }
     /// The camera preview and coaching overlay that the scan screen embeds.
     public var cameraView: UIView { captureView }
 
     private let eventStream: AsyncStream<ScannerEvent>
     private let eventContinuation: AsyncStream<ScannerEvent>.Continuation
+
+    /// ARKit hands over a frame at display rate and RoomPlan hands over a room several times a
+    /// second. The gates cut those rates before any work starts, so a delegate queue never waits
+    /// on the main actor to learn whether its value is wanted.
+    private nonisolated let poseGate = UpdateGate(interval: 0.1)
+    private nonisolated let roomGate = UpdateGate(interval: 0.5)
+    private nonisolated let liveStream: AsyncStream<ScanLiveUpdate>
+    private nonisolated let liveContinuation: AsyncStream<ScanLiveUpdate>.Continuation
 
     private lazy var arSession = ARSession()
     private lazy var captureView = RoomCaptureView(
@@ -36,8 +45,14 @@ public final class RoomPlanScanner: NSObject, RoomScanning {
 
     public override init() {
         let (stream, continuation) = AsyncStream.makeStream(of: ScannerEvent.self)
+        let (liveStream, liveContinuation) = AsyncStream.makeStream(
+            of: ScanLiveUpdate.self,
+            bufferingPolicy: .bufferingNewest(4)
+        )
         self.eventStream = stream
         self.eventContinuation = continuation
+        self.liveStream = liveStream
+        self.liveContinuation = liveContinuation
         super.init()
     }
 
@@ -146,6 +161,14 @@ public final class RoomPlanScanner: NSObject, RoomScanning {
 extension RoomPlanScanner: RoomCaptureSessionDelegate {
     public nonisolated func captureSession(
         _ session: RoomCaptureSession,
+        didUpdate room: CapturedRoom
+    ) {
+        guard roomGate.accept(at: UpdateGate.now) else { return }
+        liveContinuation.yield(.room(RoomPlanSceneMapper.map(room)))
+    }
+
+    public nonisolated func captureSession(
+        _ session: RoomCaptureSession,
         didEndWith data: CapturedRoomData,
         error: (any Error)?
     ) {
@@ -157,6 +180,11 @@ extension RoomPlanScanner: RoomCaptureSessionDelegate {
 }
 
 extension RoomPlanScanner: ARSessionDelegate {
+    public nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        guard poseGate.accept(at: frame.timestamp) else { return }
+        liveContinuation.yield(.pose(ScanAxisConvention.cameraPose(transform: frame.camera.transform)))
+    }
+
     public nonisolated func session(
         _ session: ARSession,
         cameraDidChangeTrackingState camera: ARCamera
@@ -172,6 +200,31 @@ extension RoomPlanScanner: ARSessionDelegate {
     ) -> Bool? {
         if case .normal = state { return false }
         if case .notAvailable = state { return nil }
+        return true
+    }
+}
+
+/// Limits how often a value from a delegate queue is handed on. It takes one short lock, which is
+/// all a delegate callback may wait for.
+final class UpdateGate: @unchecked Sendable {
+    private let interval: TimeInterval
+    private let lock = NSLock()
+    private var lastAccepted: TimeInterval?
+
+    init(interval: TimeInterval) {
+        self.interval = interval
+    }
+
+    /// A clock that never jumps, so a pause of the device cannot swallow an update.
+    static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    func accept(at time: TimeInterval) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if let lastAccepted, time - lastAccepted < interval {
+            return false
+        }
+        lastAccepted = time
         return true
     }
 }

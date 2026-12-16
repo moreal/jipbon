@@ -10,6 +10,8 @@ import Observation
 final class CaptureViewModel {
     private(set) var state: ScanState = .ready
     private(set) var roomCount = 0
+    /// The plan of the scan while it runs, with the camera on it.
+    private(set) var livePlan = LiveFloorPlan()
     let scanName: String
 
     private let session: ScanSession
@@ -30,6 +32,9 @@ final class CaptureViewModel {
 
     /// The record the session saves as soon as its first room is done.
     var scanID: UUID { session.scanID }
+
+    /// Whether this device can scan at all. The mini plan follows it.
+    var isScanSupported: Bool { session.isSupported }
 
     var isBusy: Bool {
         state == .processingRoom || state == .merging
@@ -55,6 +60,9 @@ final class CaptureViewModel {
             }
             group.addTask {
                 await self.observeStates()
+            }
+            group.addTask {
+                await self.observeLivePlan()
             }
         }
     }
@@ -86,6 +94,12 @@ final class CaptureViewModel {
         for await state in session.stateChanges {
             self.state = state
             roomCount = session.rooms.count
+        }
+    }
+
+    private func observeLivePlan() async {
+        for await plan in session.livePlanChanges {
+            livePlan = plan
         }
     }
 

@@ -16,34 +16,55 @@ public final class ScanSession {
     public private(set) var scanName = ""
     /// Every state this session moves to, so a screen can follow it without asking again.
     public var stateChanges: AsyncStream<ScanState> { stateStream }
+    /// The plan of the scan while it runs. It holds nothing before the scanner reports a wall or a
+    /// pose, and again after the scan is cancelled.
+    public private(set) var livePlan = LiveFloorPlan()
+    /// Every live plan this session publishes, so a screen can follow the camera without asking
+    /// the scanner.
+    public var livePlanChanges: AsyncStream<LiveFloorPlan> { livePlanStream }
+    /// Whether this device can scan at all.
+    public var isSupported: Bool { scanner.isSupported }
 
     private let scanner: any RoomScanning
     private let permission: any CameraPermission
     private let repository: any ScanRepository
+    private let makeLivePlan: MakeLiveFloorPlan
     private let now: @Sendable () -> Date
     private let createdAt: Date
     private let stateStream: AsyncStream<ScanState>
     private let stateContinuation: AsyncStream<ScanState>.Continuation
+    private let livePlanStream: AsyncStream<LiveFloorPlan>
+    private let livePlanContinuation: AsyncStream<LiveFloorPlan>.Continuation
 
     private var hasSavedRecord = false
     private var savedRecordIsPartial = true
     private var generation = 0
     private var processingTask: Task<Void, Never>?
     private var stateBeforeInterruption: ScanState?
+    private var roomInProgress: ScannedScene?
+    private var latestPose: ScannerPose?
 
     public init(
         scanner: any RoomScanning,
         permission: any CameraPermission,
         repository: any ScanRepository,
         scanID: UUID = UUID(),
+        makeLivePlan: MakeLiveFloorPlan = MakeLiveFloorPlan(),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         let (stateStream, stateContinuation) = AsyncStream.makeStream(of: ScanState.self)
+        let (livePlanStream, livePlanContinuation) = AsyncStream.makeStream(
+            of: LiveFloorPlan.self,
+            bufferingPolicy: .bufferingNewest(1)
+        )
         self.stateStream = stateStream
         self.stateContinuation = stateContinuation
+        self.livePlanStream = livePlanStream
+        self.livePlanContinuation = livePlanContinuation
         self.scanner = scanner
         self.permission = permission
         self.repository = repository
+        self.makeLivePlan = makeLivePlan
         self.scanID = scanID
         self.now = now
         self.createdAt = now()
@@ -84,6 +105,50 @@ public final class ScanSession {
         for await event in scanner.events {
             await handle(event)
         }
+    }
+
+    /// Follows the room in progress and the camera pose while the scan runs.
+    public func consumeLiveUpdates() async {
+        for await update in scanner.liveUpdates {
+            apply(update)
+        }
+    }
+
+    func apply(_ update: ScanLiveUpdate) {
+        switch update {
+        case .room(let scene):
+            roomInProgress = scene
+            rebuildLivePlan()
+        case .pose(let pose):
+            latestPose = pose
+            setLivePlan(livePlan.withPose(pose))
+        }
+    }
+
+    /// Rebuilds the plan of the unfinished scan. It runs when a room changes rather than when the
+    /// camera moves, because a pose never changes a wall.
+    private func rebuildLivePlan() {
+        setLivePlan(
+            makeLivePlan.execute(
+                finished: rooms,
+                inProgress: roomInProgress,
+                pose: latestPose,
+                info: ScanSummary(
+                    id: scanID,
+                    name: scanName,
+                    createdAt: createdAt,
+                    modifiedAt: now(),
+                    roomCount: rooms.count,
+                    isPartial: true
+                )
+            )
+        )
+    }
+
+    private func setLivePlan(_ plan: LiveFloorPlan) {
+        guard plan != livePlan else { return }
+        livePlan = plan
+        livePlanContinuation.yield(plan)
     }
 
     func handle(_ event: ScannerEvent) async {
@@ -195,8 +260,11 @@ public final class ScanSession {
         stateBeforeInterruption = nil
         rooms = []
         structure = nil
+        roomInProgress = nil
+        latestPose = nil
         hasSavedRecord = false
         savedRecordIsPartial = true
+        setLivePlan(LiveFloorPlan())
 
         switch state {
         case .unsupported, .permissionDenied:
@@ -270,6 +338,8 @@ public final class ScanSession {
                 if !rooms.contains(where: { $0.id == room.id }) {
                     rooms.append(room)
                 }
+                roomInProgress = nil
+                rebuildLivePlan()
                 await checkpoint(isPartial: true, with: nil)
                 guard token == generation else {
                     return

@@ -24,6 +24,7 @@
 		AD33C67D130568767C3BC3D7 /* FloorPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF17B94996E3C4E791F54B1 /* FloorPlanView.swift */; };
 		BCB72F229BB318F5212614C6 /* DebugSceneDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D6EA3867E1A3EA19C7DA412 /* DebugSceneDecoder.swift */; };
 		C169BFDF65B2753C10ECDC81 /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D179124C7BECC279E41FF2 /* ShareSheet.swift */; };
+		C7E6E13FD15C53C59705CC0B /* MiniPlanCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B4319479CBF0A4C2148BC42 /* MiniPlanCard.swift */; };
 		E1C7B7E766BFD104B005B514 /* DoorOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AA77E70F3FE08B711FDD67 /* DoorOption.swift */; };
 		E7DA436D2CC3BE098690391A /* DoorEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567774E72B757B8A7E3A84F6 /* DoorEditor.swift */; };
 		FD770A7B602D5F04186E5DE9 /* HouseInfrastructure in Frameworks */ = {isa = PBXBuildFile; productRef = 0297420A7E010B1CBBD62A45 /* HouseInfrastructure */; };
@@ -37,6 +38,7 @@
 		34C14C6DE3D746DB2DDE6B60 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		567774E72B757B8A7E3A84F6 /* DoorEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoorEditor.swift; sourceTree = "<group>"; };
 		58C676BD28B4D466C5A3276F /* DebugSampleScans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSampleScans.swift; sourceTree = "<group>"; };
+		5B4319479CBF0A4C2148BC42 /* MiniPlanCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlanCard.swift; sourceTree = "<group>"; };
 		5D6EA3867E1A3EA19C7DA412 /* DebugSceneDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSceneDecoder.swift; sourceTree = "<group>"; };
 		67E56DCEE3E62A824E735CBB /* ModelPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreview.swift; sourceTree = "<group>"; };
 		7CEB287C8ED4D613806AE702 /* CaptureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureScreen.swift; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 			children = (
 				7CEB287C8ED4D613806AE702 /* CaptureScreen.swift */,
 				1D266AD39FB557DC4EEF81F3 /* CaptureViewModel.swift */,
+				5B4319479CBF0A4C2148BC42 /* MiniPlanCard.swift */,
 				8576F648D69E2C629B505E77 /* RoomCaptureContainer.swift */,
 			);
 			path = Capture;
@@ -241,6 +244,7 @@
 				E1C7B7E766BFD104B005B514 /* DoorOption.swift in Sources */,
 				AD33C67D130568767C3BC3D7 /* FloorPlanView.swift in Sources */,
 				12E5ABFF27F661B00100D099 /* HouseScanApp.swift in Sources */,
+				C7E6E13FD15C53C59705CC0B /* MiniPlanCard.swift in Sources */,
 				18417E49CD0B16AA924BCF16 /* ModelPreview.swift in Sources */,
 				4056D944F3B32A3F9BE627A8 /* ResultView.swift in Sources */,
 				9A56D86F2D2A386DA1447263 /* ResultViewModel.swift in Sources */,

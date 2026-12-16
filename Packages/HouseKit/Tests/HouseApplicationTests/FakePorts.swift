@@ -30,8 +30,12 @@ final class TestGate {
 final class FakeRoomScanner: RoomScanning {
     let isSupported: Bool
     let events: AsyncStream<ScannerEvent>
+    let liveUpdates: AsyncStream<ScanLiveUpdate>
 
     var mergeFails = false
+    /// The scene and the identifier the next finished room reports.
+    var nextRoomScene = ScannedScene()
+    var nextRoomID: UUID?
     private var holdFinishRoom = false
 
     private(set) var calls: [String] = []
@@ -42,14 +46,18 @@ final class FakeRoomScanner: RoomScanning {
     private(set) var mergedRoomIDs: [[UUID]] = []
 
     private let eventContinuation: AsyncStream<ScannerEvent>.Continuation
+    private let liveContinuation: AsyncStream<ScanLiveUpdate>.Continuation
     private var finishRoomEntered = TestGate()
     private var finishRoomRelease = TestGate()
 
     init(isSupported: Bool = true) {
         self.isSupported = isSupported
         let (stream, continuation) = AsyncStream<ScannerEvent>.makeStream()
+        let (liveStream, liveContinuation) = AsyncStream<ScanLiveUpdate>.makeStream()
         self.events = stream
         self.eventContinuation = continuation
+        self.liveUpdates = liveStream
+        self.liveContinuation = liveContinuation
     }
 
     func start() async throws {
@@ -68,10 +76,10 @@ final class FakeRoomScanner: RoomScanning {
         }
 
         calls.append("roomReady")
-        let id = UUID()
+        let id = nextRoomID ?? UUID()
         return RoomCapture(
             id: id,
-            scene: ScannedScene(),
+            scene: nextRoomScene,
             raw: RawCapture(id: id, kind: .room, data: Data())
         )
     }
@@ -102,8 +110,13 @@ final class FakeRoomScanner: RoomScanning {
         eventContinuation.yield(event)
     }
 
+    func emit(_ update: ScanLiveUpdate) {
+        liveContinuation.yield(update)
+    }
+
     func finishEvents() {
         eventContinuation.finish()
+        liveContinuation.finish()
     }
 
     func holdNextFinishRoom() {
@@ -138,4 +151,3 @@ final class FakeCameraPermission: CameraPermission {
         return requestResult
     }
 }
-
